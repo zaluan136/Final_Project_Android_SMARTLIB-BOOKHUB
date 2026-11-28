@@ -1,0 +1,10 @@
+{
+  "name": "smartlib-bookhub-workspace",
+  "private": true,
+  "scripts": {
+    "web": "npm --prefix web-admin/SmartLib run dev",
+    "web:build": "npm --prefix web-admin/SmartLib run build",
+    "web:preview": "npm --prefix web-admin/SmartLib run preview",
+    "admin:local": "npm --prefix firebase/functions run admin-local"
+  }
+}

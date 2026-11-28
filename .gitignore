@@ -21,3 +21,5 @@ app/google-services.json
 **/firebase-debug.log
 **/firestore-debug.log
 **/*service-account*.json
+**/.env.local
+web-admin/SmartLib/dist/

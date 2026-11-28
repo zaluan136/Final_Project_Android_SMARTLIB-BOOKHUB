@@ -1,5 +1,6 @@
 'use strict';
 const {initializeApp} = require('firebase-admin/app');
+const {getAuth} = require('firebase-admin/auth');
 const {getFirestore, FieldValue} = require('firebase-admin/firestore');
 const {onCall, HttpsError} = require('firebase-functions/v2/https');
 const {onSchedule} = require('firebase-functions/v2/scheduler');
@@ -7,10 +8,83 @@ const {createHash} = require('node:crypto');
 const P = require('./policy');
 initializeApp();
 const db = getFirestore();
+const authAdmin = getAuth();
+const INITIAL_ADMIN_UID = 'LEwIwniRIhcl8XzzvZnkwn55uVu1';
 const DEFAULTS = {maxLoans: 3, loanDays: 14, renewalDays: 7, maxRenewals: 1, dailyFine: 3000};
 const id = value => { P.ensure(typeof value === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(value), 'Mã định danh không hợp lệ.'); return value; };
 const key = (uid, bookId) => createHash('sha256').update(uid + ':' + bookId).digest('hex');
 const policyRef = db.doc('settings/library');
+
+exports.bootstrapInitialAdmin = onCall({region:'asia-southeast1',maxInstances:1},async request=>{
+  if (!request.auth || request.auth.uid !== INITIAL_ADMIN_UID) {
+    throw new HttpsError('permission-denied','Tài khoản này không được phép khởi tạo admin.');
+  }
+  try {
+    const user = await authAdmin.getUser(INITIAL_ADMIN_UID);
+    await authAdmin.setCustomUserClaims(INITIAL_ADMIN_UID,{...user.customClaims,role:'admin'});
+    await authAdmin.revokeRefreshTokens(INITIAL_ADMIN_UID);
+    await db.collection('audit').add({actorId:INITIAL_ADMIN_UID,action:'bootstrapInitialAdmin',at:FieldValue.serverTimestamp()});
+    return {success:true};
+  } catch (error) {
+    throw new HttpsError('internal','Không thể cấp quyền admin ban đầu.');
+  }
+});
+
+function requireAdmin(request) {
+  if (!request.auth || request.auth.token.role !== 'admin') {
+    throw new HttpsError('permission-denied', 'Chỉ quản trị viên mới được thực hiện thao tác này.');
+  }
+  return request.auth.uid;
+}
+
+exports.adminUsers = onCall({region:'asia-southeast1',maxInstances:5},async request=>{
+  const actorId = requireAdmin(request);
+  const data = request.data || {};
+  try {
+    if (data.action === 'list') {
+      const pageToken = typeof data.pageToken === 'string' ? data.pageToken : undefined;
+      const result = await authAdmin.listUsers(1000, pageToken);
+      return {
+        users: result.users.map(user => ({
+          uid: user.uid,
+          email: user.email || '',
+          displayName: user.displayName || '',
+          phoneNumber: user.phoneNumber || '',
+          disabled: user.disabled,
+          emailVerified: user.emailVerified,
+          role: user.customClaims?.role || 'reader',
+          creationTime: user.metadata.creationTime,
+          lastSignInTime: user.metadata.lastSignInTime || ''
+        })),
+        nextPageToken: result.pageToken || null
+      };
+    }
+    if (data.action === 'setRole') {
+      const uid = id(data.uid);
+      const role = data.role;
+      P.ensure(['reader','librarian','admin'].includes(role), 'Vai trò không hợp lệ.');
+      P.ensure(uid !== actorId || role === 'admin', 'Không thể tự hạ quyền admin.');
+      const target = await authAdmin.getUser(uid);
+      await authAdmin.setCustomUserClaims(uid, {...target.customClaims, role});
+      await authAdmin.revokeRefreshTokens(uid);
+      await db.collection('audit').add({actorId,action:'setRole',targetId:uid,role,at:FieldValue.serverTimestamp()});
+      return {success:true};
+    }
+    if (data.action === 'setDisabled') {
+      const uid = id(data.uid);
+      P.ensure(uid !== actorId, 'Không thể khóa tài khoản đang đăng nhập.');
+      const disabled = data.disabled === true;
+      await authAdmin.updateUser(uid, {disabled});
+      await db.collection('audit').add({actorId,action:disabled?'disableUser':'enableUser',targetId:uid,at:FieldValue.serverTimestamp()});
+      return {success:true};
+    }
+    throw new HttpsError('invalid-argument','Thao tác quản lý tài khoản không hợp lệ.');
+  } catch (error) {
+    if (error instanceof HttpsError) throw error;
+    if (error instanceof P.PolicyError) throw new HttpsError('failed-precondition',error.message);
+    throw new HttpsError('internal','Không thể quản lý tài khoản lúc này.');
+  }
+});
 
 async function mutate(user, data) {
   const command = data.command;
@@ -63,7 +137,6 @@ exports.bookhub = onCall({region:'asia-southeast1',enforceAppCheck:true,maxInsta
   try {const user=P.actor(request.auth);P.ensure(request.data && typeof request.data==='object','Thiếu nội dung yêu cầu.');return await mutate(user,request.data);}
   catch(error){if(error instanceof P.PolicyError)throw new HttpsError('failed-precondition',error.message);throw new HttpsError('internal','Không thể xử lý. Thử lại với cùng mã yêu cầu.');}
 });
-// Keep expired reservations from holding stock forever. Each expiration is transactional and idempotent.
 exports.expireReservations = onSchedule({schedule:'every 30 minutes',timeZone:'Asia/Ho_Chi_Minh',region:'asia-southeast1',maxInstances:1},async()=>{
   const overdue=await db.collection('loans').where('status','==','RESERVED').where('pickupDay','<',P.day()).limit(200).get();
   for(const doc of overdue.docs){
