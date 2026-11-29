@@ -276,7 +276,7 @@ public final class Library {
             "Paulo Coelho",
             "Văn học",
             "9780061122415",
-            "A1 · Tầng 1",
+            "A1, Tầng 1",
             "Hành trình theo đuổi giấc mơ của chàng chăn cừu Santiago. Một câu chuyện về lòng can"
                 + " đảm và việc lắng nghe chính mình.",
             3,
@@ -288,7 +288,7 @@ public final class Library {
             "Antoine de Saint-Exupéry",
             "Văn học",
             "9780156012195",
-            "A2 · Tầng 1",
+            "A2, Tầng 1",
             "Một chuyến du hành qua các hành tinh, tình bạn và những điều chỉ có thể nhìn thấy bằng"
                 + " trái tim.",
             2,
@@ -300,7 +300,7 @@ public final class Library {
             "James Clear",
             "Kỹ năng",
             "9780735211292",
-            "B1 · Tầng 2",
+            "B1, Tầng 2",
             "Khám phá cách những thay đổi nhỏ, được duy trì mỗi ngày, tạo nên kết quả bền vững.",
             2,
             0xFF6C658C));
@@ -311,7 +311,7 @@ public final class Library {
             "Robert C. Martin",
             "Công nghệ",
             "9780132350884",
-            "C3 · Tầng 2",
+            "C3, Tầng 2",
             "Các nguyên tắc viết mã dễ đọc, dễ kiểm thử và dễ bảo trì dành cho người phát triển"
                 + " phần mềm.",
             1,
@@ -323,7 +323,7 @@ public final class Library {
             "Yuval Noah Harari",
             "Khoa học",
             "9780062316097",
-            "D2 · Tầng 3",
+            "D2, Tầng 3",
             "Một góc nhìn tổng quan về lịch sử loài người, xã hội và những ý tưởng định hình thế"
                 + " giới.",
             2,
@@ -332,10 +332,10 @@ public final class Library {
         new Book(
             "6",
             "The Pragmatic Programmer",
-            "David Thomas · Andrew Hunt",
+            "David Thomas, Andrew Hunt",
             "Công nghệ",
             "9780135957059",
-            "C1 · Tầng 2",
+            "C1, Tầng 2",
             "Tư duy và thói quen thực hành để xây dựng phần mềm đáng tin cậy.",
             2,
             0xFF796B3C));

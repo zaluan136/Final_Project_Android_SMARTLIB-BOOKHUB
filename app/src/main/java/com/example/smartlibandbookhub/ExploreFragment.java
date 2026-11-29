@@ -38,14 +38,8 @@ public final class ExploreFragment extends Fragment {
     recycler.setLayoutManager(new LinearLayoutManager(requireContext()));
     header = getLayoutInflater().inflate(R.layout.view_explore_header, recycler, false);
     displayedLibrary = null;
-  }
-
-  @Override
-  public void onStart() {
-    super.onStart();
     MainActivity activity = (MainActivity) requireActivity();
     LibraryViewModel viewModel = activity.libraryViewModel();
-    viewModel.getState().removeObservers(getViewLifecycleOwner());
     viewModel.getState().observe(getViewLifecycleOwner(), state -> {
       if (state.library == null) return;
       boolean available = viewModel.getSaved("only_available", false);
@@ -71,6 +65,9 @@ public final class ExploreFragment extends Fragment {
       first.setText(books.isEmpty() ? "" : books.get(0).title);
       ((TextView) header.findViewById(R.id.explore_count)).setText(getString(
           state.query.isEmpty() ? R.string.catalog_count : R.string.search_result_count, books.size()));
+      header.findViewById(R.id.explore_welcome).setVisibility(
+          state.query.isEmpty() && "Tất cả".equals(state.category) && !available && !books.isEmpty()
+              ? View.VISIBLE : View.GONE);
       header.findViewById(R.id.explore_empty).setVisibility(books.isEmpty() ? View.VISIBLE : View.GONE);
       if (newAdapter) {
         BookDialogs dialogs = new BookDialogs(requireContext(), state.library, state.role,

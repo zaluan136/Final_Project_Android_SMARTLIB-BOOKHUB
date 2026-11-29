@@ -1,8 +1,11 @@
-﻿import { analyticsReady, auth } from "./firebase.js";
-import { onAuthStateChanged, signInWithEmailAndPassword, signOut } from "firebase/auth";
+﻿import { analyticsReady, auth, secondaryAuth } from "./firebase.js";
+import { createUserWithEmailAndPassword, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "firebase/auth";
+import { getFunctions, httpsCallable } from "firebase/functions";
 
 void analyticsReady;
 const localAdminApi = "http://127.0.0.1:4174";
+const initialAdminUid = "LEwIwniRIhcl8XzzvZnkwn55uVu1";
+const bootstrapInitialAdmin = httpsCallable(getFunctions(auth.app, "asia-southeast1"), "bootstrapInitialAdmin");
 const $ = (id) => document.getElementById(id);
 const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -33,11 +36,12 @@ const callableError = (error) => error.message || "Có lỗi xảy ra. Vui lòng
 let currentPage = "users";
 function setupNav(){
   const items=[["overview","⌂","Tổng quan"],["books","▤","Quản lý sách"],["loans","⇄","Mượn và trả"],["users","♙","Tài khoản"]];
-  $("nav").innerHTML=items.map(item=>'<button class="'+(currentPage===item[0]?'active':'')+'" data-page="'+item[0]+'"><i>'+item[1]+'</i><span>'+item[2]+'</span></button>').join("");
+  $("nav").innerHTML=items.map(item=>'<button class="'+(currentPage===item[0]?'active':'')+'" data-page="'+item[0]+'" title="'+item[2]+'" aria-label="'+item[2]+'"><i>'+item[1]+'</i><span>'+item[2]+'</span></button>').join("");
   $("nav").querySelectorAll("[data-page]").forEach(button=>button.onclick=()=>openPage(button.dataset.page));
 }
 async function openPage(page){
   currentPage=page;setupNav();
+  $("search").hidden = page !== "users";
   $("title").textContent=({overview:"Tổng quan",books:"Quản lý sách",loans:"Mượn và trả",users:"Quản lý tài khoản"})[page];
   if(page==="users")return loadUsers();
   if(page==="books"||page==="loans"){
@@ -49,10 +53,8 @@ async function openPage(page){
       const headers=page==="books"?["Tên sách","Tác giả","Thể loại","Kệ","Có sẵn / Tổng"]:["Sách","Người mượn","Ngày tạo","Hạn trả","Trạng thái"];
       let rows;
       if(page==="books"){
-        window.bookRows=items;
         rows=items.filter(x=>!x.archived).map(x=>'<tr><td>'+escapeHtml(x.title)+'</td><td>'+escapeHtml(x.author)+'</td><td>'+escapeHtml(x.category||"—")+'</td><td>'+escapeHtml(x.shelf||"—")+'</td><td>'+x.available+' / '+x.copies+'</td></tr>').join("");
       }else{
-        window.loanRows=items;
         const today=Math.floor((Date.now()+7*3600000)/86400000);
         rows=items.map(x=>{
           const due=x.dueDay?new Date(x.dueDay*86400000-7*3600000).toLocaleDateString("vi-VN"):"—";
@@ -68,10 +70,11 @@ async function openPage(page){
     return;
   }
   try{
-    const [bookResult,loanResult]=await Promise.all([localAdminRequest("/admin/books"),localAdminRequest("/admin/loans")]);
+    const [bookResult,loanResult,users]=await Promise.all([localAdminRequest("/admin/books"),localAdminRequest("/admin/loans"),fetchUsers()]);
+    allUsers=users;
     const borrowed=loanResult.loans.filter(x=>x.status==="BORROWED").length;
     const overdue=loanResult.loans.filter(x=>x.status==="BORROWED"&&x.dueDay<Math.floor((Date.now()+7*3600000)/86400000)).length;
-    $("content").innerHTML='<section class="hero"><small style="color:#dce6ff">SMARTLIB · LIBRARY OPERATIONS</small><h2>Trung tâm quản lý thư viện</h2><p>Theo dõi sách, người mượn, hạn trả và tài khoản.</p></section><div class="stats"><button class="card stat nav-stat" onclick="openPage(\'books\')"><span class="symbol">▤</span><strong>'+bookResult.books.filter(x=>!x.archived).length+'</strong>Sách trong thư viện</button><button class="card stat nav-stat" onclick="openPage(\'loans\')"><span class="symbol">⇄</span><strong>'+borrowed+'</strong>Đang được mượn</button><button class="card stat nav-stat" onclick="openPage(\'loans\')"><span class="symbol">◷</span><strong>'+overdue+'</strong>Phiếu quá hạn</button><button class="card stat nav-stat" onclick="openPage(\'users\')"><span class="symbol">♙</span><strong>'+allUsers.length+'</strong>Tài khoản</button></div><section class="card"><h2>Chức năng quản trị</h2><div class="toolbar"><button onclick="openPage(\'books\')">Quản lý sách</button><button onclick="openPage(\'loans\')">Theo dõi mượn và trả</button><button onclick="openPage(\'users\')">Quản lý tài khoản và role</button></div></section>';
+    $("content").innerHTML='<section class="hero"><small>SMARTLIB · LIBRARY OPERATIONS</small><h2>Trung tâm quản lý thư viện</h2><p>Theo dõi sách, người mượn, hạn trả và tài khoản.</p></section><div class="stats"><button class="card stat nav-stat" onclick="openPage(\'books\')"><span class="symbol">▤</span><strong>'+bookResult.books.filter(x=>!x.archived).length+'</strong>Đầu sách (tối đa 500)</button><button class="card stat nav-stat" onclick="openPage(\'loans\')"><span class="symbol">⇄</span><strong>'+borrowed+'</strong>Đang mượn (tối đa 500 phiếu)</button><button class="card stat nav-stat" onclick="openPage(\'loans\')"><span class="symbol">◷</span><strong>'+overdue+'</strong>Quá hạn (tối đa 500 phiếu)</button><button class="card stat nav-stat" onclick="openPage(\'users\')"><span class="symbol">♙</span><strong>'+allUsers.length+'</strong>Tài khoản</button></div><section class="card"><h2>Chức năng quản trị</h2><div class="toolbar"><button onclick="openPage(\'books\')">Quản lý sách</button><button onclick="openPage(\'loans\')">Theo dõi mượn và trả</button><button onclick="openPage(\'users\')">Quản lý tài khoản và role</button></div></section>';
   }catch(error){$("content").innerHTML='<section class="card error-card"><h2>Không tải được dữ liệu</h2><p>'+escapeHtml(error.message)+'</p></section>';}
 }
 window.openPage=openPage;
@@ -100,7 +103,7 @@ function renderUsers() {
       </td>
     </tr>`).join("");
   $("content").innerHTML = `
-    <section class="hero"><small style="color:#dce6ff">SMARTLIB · USER ACCESS</small><h2>Quản lý tài khoản</h2><p>Xem tài khoản Firebase Authentication, tìm kiếm theo email hoặc UID, cập nhật vai trò và trạng thái.</p><button class="hero-action" onclick="openCreateUser()">＋ Thêm tài khoản</button></section>
+    <section class="hero"><small>SMARTLIB · USER ACCESS</small><h2>Quản lý tài khoản</h2><p>Xem tài khoản Firebase Authentication, tìm kiếm theo email hoặc UID, cập nhật vai trò và trạng thái.</p><button class="hero-action" onclick="openCreateUser()">＋ Thêm tài khoản</button></section>
     <div class="stats">
       <div class="card stat"><span class="symbol">♙</span><strong>${allUsers.length}</strong>Tổng tài khoản</div>
       <div class="card stat"><span class="symbol">♛</span><strong>${allUsers.filter((user) => user.role === "admin").length}</strong>Quản trị viên</div>
@@ -114,18 +117,22 @@ function renderUsers() {
   $("refreshUsers").onclick = loadUsers;
 }
 
+async function fetchUsers() {
+  let pageToken;
+  const users = [];
+  do {
+    const params = pageToken ? "?pageToken=" + encodeURIComponent(pageToken) : "";
+    const result = await localAdminRequest("/admin/users" + params);
+    users.push(...result.users);
+    pageToken = result.nextPageToken;
+  } while (pageToken);
+  return users;
+}
+
 async function loadUsers() {
   $("content").innerHTML = '<section class="card loading">Đang tải tài khoản Firebase…</section>';
   try {
-    let pageToken;
-    const users = [];
-    do {
-      const params = pageToken ? "?pageToken=" + encodeURIComponent(pageToken) : "";
-      const result = await localAdminRequest("/admin/users" + params);
-      users.push(...result.users);
-      pageToken = result.nextPageToken;
-    } while (pageToken);
-    allUsers = users;
+    allUsers = await fetchUsers();
     renderUsers();
   } catch (error) {
     $("content").innerHTML = `<section class="card error-card"><h2>Không tải được tài khoản</h2><p>${escapeHtml(callableError(error))}</p><button onclick="loadUsers()">Thử lại</button></section>`;
@@ -171,13 +178,11 @@ $("loginForm").onsubmit = async (event) => {
   }
 };
 $("signOut").onclick = () => signOut(auth);
-$("search").oninput = (event) => { query = event.target.value; renderUsers(); };
-$("bell").onclick = () => notify("Không có thông báo mới.");
+$("search").oninput = (event) => { query = event.target.value; if (currentPage === "users") renderUsers(); };
 $("theme").onclick = () => {
   document.body.classList.toggle("dark");
   localStorage.setItem("sl-theme", document.body.classList.contains("dark") ? "dark" : "light");
 };
-$("lang").onclick = () => notify("Giao diện quản trị hiện dùng tiếng Việt.");
 $("createCancel").onclick = () => $("createUserModal").close();
 $("createUserForm").onsubmit = async (event) => {
   event.preventDefault();
@@ -185,13 +190,33 @@ $("createUserForm").onsubmit = async (event) => {
   const data = new FormData(form);
   try {
     const credential = await createUserWithEmailAndPassword(secondaryAuth, data.get("email"), data.get("password"));
-    await adminUsers({action:"setRole", uid:credential.user.uid, role:data.get("role")});
-    await signOut(secondaryAuth);
+    try {
+      await localAdminRequest("/admin/users/role", {method:"POST", body:JSON.stringify({uid:credential.user.uid, role:data.get("role")})});
+    } catch (error) {
+      throw new Error("Đã tạo tài khoản nhưng chưa cấp được vai trò. Cập nhật vai trò trong danh sách tài khoản. " + callableError(error));
+    } finally {
+      await signOut(secondaryAuth);
+    }
     $("createUserModal").close();
     form.reset();
     notify("Đã tạo tài khoản và gán vai trò.");
+    await loadUsers();
   } catch (error) {
     notify(callableError(error));
+  }
+};
+
+$("initialAdminButton").onclick = async () => {
+  const button = $("initialAdminButton");
+  button.disabled = true;
+  try {
+    await bootstrapInitialAdmin();
+    await signOut(auth);
+    $("loginError").textContent = "Đã cấp quyền admin. Vui lòng đăng nhập lại.";
+  } catch (error) {
+    $("loginError").textContent = callableError(error);
+  } finally {
+    button.disabled = false;
   }
 };
 
@@ -205,6 +230,8 @@ onAuthStateChanged(auth, async (user) => {
   try {
     const token = await user.getIdTokenResult(true);
     if (token.claims.role !== "admin") {
+      $("authGate").hidden = false;
+      $("adminApp").hidden = true;
       if (user.uid === initialAdminUid) {
         $("loginError").textContent = "Tài khoản chủ dự án chưa có role admin. Bấm nút bên dưới để khởi tạo.";
         $("initialAdminButton").hidden = false;

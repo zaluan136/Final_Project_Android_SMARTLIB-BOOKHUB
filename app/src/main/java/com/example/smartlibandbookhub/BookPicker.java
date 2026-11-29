@@ -36,7 +36,7 @@ final class BookPicker {
     input.addView(query);
     content.addView(input);
     TextView hint = new TextView(context);
-    hint.setText("Dữ liệu mẫu · Chọn sách để điền thông tin");
+    hint.setText("Chọn sách trong danh mục mẫu để điền thông tin");
     hint.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium);
     hint.setPadding(0, pad / 2, 0, pad / 2);
     content.addView(hint);
@@ -66,7 +66,7 @@ final class BookPicker {
         for (Library.Book book : books) {
           MaterialButton item = new MaterialButton(context, null,
               com.google.android.material.R.attr.materialButtonTonalStyle);
-          item.setText(book.title + "\n" + book.author + " · " + book.isbn);
+          item.setText(book.title + "\n" + LibraryFormat.displayText(book.author) + "\nISBN: " + book.isbn);
           item.setAllCaps(false);
           item.setMinHeight(Math.round(64 * context.getResources().getDisplayMetrics().density));
           item.setOnClickListener(v -> {

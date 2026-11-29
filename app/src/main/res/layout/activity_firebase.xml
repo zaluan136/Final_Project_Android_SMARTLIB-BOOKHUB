@@ -19,7 +19,7 @@
             android:layout_height="wrap_content"
             android:minHeight="48dp"
             app:cornerRadius="24dp"
-            android:text="Trở về bản demo" />
+            android:text="@string/login_offline" />
     </LinearLayout>
     <com.google.android.material.progressindicator.LinearProgressIndicator
         android:id="@+id/firebase_loading"

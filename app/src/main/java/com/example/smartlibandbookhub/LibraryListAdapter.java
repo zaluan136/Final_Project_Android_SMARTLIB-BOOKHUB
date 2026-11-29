@@ -1,7 +1,6 @@
 package com.example.smartlibandbookhub;
 
 import android.content.Context;
-import android.graphics.drawable.GradientDrawable;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.TextView;
@@ -83,21 +82,19 @@ final class LibraryListAdapter extends androidx.recyclerview.widget.RecyclerView
         }
         TextView coverView = row.findViewById(R.id.book_cover);
         coverView.setText(b.title);
-        GradientDrawable cover = new GradientDrawable();
-        cover.setColor(b.color);
-        cover.setCornerRadius(8 * context.getResources().getDisplayMetrics().density);
-        coverView.setBackground(cover);
+        coverView.setBackgroundResource(R.drawable.detail_cover_background);
         ((TextView) row.findViewById(R.id.book_title)).setText(b.title);
         ((TextView) row.findViewById(R.id.book_category))
-            .setText(b.category.toUpperCase(Locale.ROOT) + "  ·  KỆ " + b.shelf.toUpperCase(Locale.ROOT));
-        ((TextView) row.findViewById(R.id.book_author)).setText(b.author);
+            .setText(b.category.toUpperCase(Locale.ROOT) + "\nVỊ TRÍ: "
+                + LibraryFormat.displayText(b.shelf).toUpperCase(Locale.ROOT));
+        ((TextView) row.findViewById(R.id.book_author)).setText(LibraryFormat.displayText(b.author));
         int available = library.available(b.id);
         TextView stockView = row.findViewById(R.id.book_stock);
         if (available > 0) {
-          stockView.setText("● Còn " + available + " / " + b.copies + " bản");
+          stockView.setText("Còn " + available + " / " + b.copies + " bản");
           stockView.setTextColor(context.getColor(R.color.forest));
         } else {
-          stockView.setText("○ Hết bản  ·  Có thể đăng ký chờ");
+          stockView.setText("Hết sách, có thể đăng ký chờ");
           stockView.setTextColor(context.getColor(R.color.muted));
         }
         row.setOnClickListener(v -> listener.onBookClick(b));
@@ -106,7 +103,12 @@ final class LibraryListAdapter extends androidx.recyclerview.widget.RecyclerView
         if (holder.itemView instanceof com.google.android.material.listitem.ListItemLayout) {
           ((com.google.android.material.listitem.ListItemLayout) holder.itemView).updateAppearance(index, loans.size());
         }
-        listener.bindLoan(holder.itemView, loans.get(index), desk);
+        Loan loan = loans.get(index);
+        TextView group = holder.itemView.findViewById(R.id.loan_group);
+        boolean firstInGroup = !desk && (index == 0 || loans.get(index - 1).active() != loan.active());
+        group.setVisibility(firstInGroup ? View.VISIBLE : View.GONE);
+        if (firstInGroup) group.setText(loan.active() ? R.string.loans_active : R.string.loans_history);
+        listener.bindLoan(holder.itemView, loan, desk);
       }
     }
 

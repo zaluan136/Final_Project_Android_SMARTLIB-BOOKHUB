@@ -63,7 +63,7 @@ final class LibraryFormDialogs {
         copies =
             field(
                 form,
-                "Số bản (1–999)",
+                "Số bản (từ 1 đến 999)",
                 existing == null ? "1" : String.valueOf(existing.copies),
                 true),
         description = field(form, "Mô tả", existing == null ? "" : existing.description, false);
@@ -105,8 +105,6 @@ final class LibraryFormDialogs {
                                 value(description),
                                 Integer.parseInt(value(copies)),
                                 existing == null ? 0xFF20695C : existing.color);
-                        // Validate using a fresh isolated state inside the transaction; errors keep
-                        // the form open.
                         activeForm = d;
                         viewModel.saveBook(viewModel.getState().getValue().role, b, today());
                       } catch (NumberFormatException e) {
@@ -122,11 +120,11 @@ final class LibraryFormDialogs {
     Library library = viewModel.getState().getValue().library;
     if (library == null) return;
     LinearLayout form = form();
-    EditText max = field(form, "Số phiếu tối đa (1–20)", "" + library.maxLoans, true),
-        days = field(form, "Thời hạn mượn (1–90 ngày)", "" + library.loanDays, true),
-        renewal = field(form, "Số ngày gia hạn (1–30)", "" + library.renewalDays, true),
-        count = field(form, "Số lần gia hạn (0–5)", "" + library.maxRenewals, true),
-        fine = field(form, "Phí mỗi ngày (0–100000 đồng)", "" + library.dailyFine, true);
+    EditText max = field(form, "Số phiếu tối đa (từ 1 đến 20)", "" + library.maxLoans, true),
+        days = field(form, "Thời hạn mượn (từ 1 đến 90 ngày)", "" + library.loanDays, true),
+        renewal = field(form, "Số ngày gia hạn (từ 1 đến 30)", "" + library.renewalDays, true),
+        count = field(form, "Số lần gia hạn (từ 0 đến 5)", "" + library.maxRenewals, true),
+        fine = field(form, "Phí quá hạn mỗi ngày (từ 0 đến 100.000 đồng)", "" + library.dailyFine, true);
     form.addView(
         text(
             "Thời hạn và đơn giá đã chốt của phiếu đang mượn được giữ nguyên. Giới hạn gia hạn mới"
@@ -146,15 +144,15 @@ final class LibraryFormDialogs {
                 .setOnClickListener(
                     w -> {
                       try {
-                        int a = Integer.parseInt(value(max)),
-                            b = Integer.parseInt(value(days)),
-                            c = Integer.parseInt(value(renewal)),
-                            e = Integer.parseInt(value(count));
-                        long f = Long.parseLong(value(fine));
+                        int a = integerValue(max),
+                            b = integerValue(days),
+                            c = integerValue(renewal),
+                            e = integerValue(count);
+                        long f = longValue(fine);
                         activeForm = d;
                         viewModel.saveRules(viewModel.getState().getValue().role, a, b, c, e, f, today());
-                      } catch (NumberFormatException e) {
-                        fine.setError("Các trường cần là số nguyên trong giới hạn ghi ở nhãn.");
+                      } catch (NumberFormatException ignored) {
+                        // The invalid field already shows its error.
                       }
                     }));
     d.show();
@@ -256,6 +254,24 @@ final class LibraryFormDialogs {
     wrap.addView(input);
     parent.addView(wrap);
     return input;
+  }
+
+  private int integerValue(EditText field) {
+    try {
+      return Integer.parseInt(value(field));
+    } catch (NumberFormatException e) {
+      field.setError("Nhập số nguyên hợp lệ.");
+      throw e;
+    }
+  }
+
+  private long longValue(EditText field) {
+    try {
+      return Long.parseLong(value(field));
+    } catch (NumberFormatException e) {
+      field.setError("Nhập số nguyên hợp lệ.");
+      throw e;
+    }
   }
 
   private String value(EditText e) {

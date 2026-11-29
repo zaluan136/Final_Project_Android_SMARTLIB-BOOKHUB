@@ -19,10 +19,24 @@ public final class ProfileFragment extends Fragment {
     return inflater.inflate(R.layout.fragment_profile, container, false);
   }
 
+  private void toggleSection(View root, int titleId, int contentId) {
+    TextView title = root.findViewById(titleId);
+    View content = root.findViewById(contentId);
+    String label = title.getText().toString();
+    title.setText(label + "  +");
+    title.setOnClickListener(v -> {
+      boolean open = content.getVisibility() != View.VISIBLE;
+      content.setVisibility(open ? View.VISIBLE : View.GONE);
+      title.setText(label + (open ? "  −" : "  +"));
+    });
+  }
+
   @Override
   public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
     super.onViewCreated(view, savedInstanceState);
     View editRules = view.findViewById(R.id.profile_edit_rules);
+    toggleSection(view, R.id.profile_map_toggle, R.id.profile_map_details);
+    toggleSection(view, R.id.profile_about_toggle, R.id.profile_about_details);
     view.findViewById(R.id.profile_firebase).setOnClickListener(v -> {
       if (!((MainActivity) requireActivity()).libraryViewModel().getState().getValue().loading) {
         startActivity(new Intent(requireContext(), FirebaseActivity.class));
@@ -33,15 +47,7 @@ public final class ProfileFragment extends Fragment {
         ((MainActivity) requireActivity()).editRules();
       }
     });
-  }
-
-  @Override
-  public void onStart() {
-    super.onStart();
-    View view = requireView();
-    View editRules = view.findViewById(R.id.profile_edit_rules);
     LibraryViewModel viewModel = ((MainActivity) requireActivity()).libraryViewModel();
-    viewModel.getState().removeObservers(getViewLifecycleOwner());
     viewModel.getState().observe(getViewLifecycleOwner(), state -> {
       Library library = state.library;
       if (library == null) return;

@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f3f6fc">
+  <meta name="theme-color" content="#f5f8f5">
   <title>SmartLib Admin</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div id="authGate" class="auth-gate">
     <form id="loginForm" class="auth-card">
-      <div class="brand">▣ <b>SmartLib</b><small>ADMIN CONSOLE</small></div>
+      <div class="brand">▣ <b>BookHub</b><small>QUẢN TRỊ THƯ VIỆN</small></div>
       <h1>Đăng nhập quản trị</h1>
       <p class="muted">Đăng nhập bằng tài khoản có quyền admin.</p>
       <label>Email<input name="email" type="email" autocomplete="username" required></label>
@@ -22,40 +22,28 @@
   </div>
   <div id="adminApp" hidden>
     <aside>
-      <div class="brand">▣ <b>SmartLib</b><small>LIBRARY MANAGEMENT</small></div>
+      <div class="brand">▣ <b>BookHub</b><small>QUẢN TRỊ THƯ VIỆN</small></div>
       <nav id="nav"></nav>
       <div class="bottom">
-        <button id="theme">☀ / ☾</button>
-        <button id="lang">VI / EN</button>
-        <p>● Admin · <span data-t="role"></span></p>
+        <button id="theme" aria-label="Chuyển giao diện sáng hoặc tối">☀ / ☾</button>
+        <p>● Quản trị viên</p>
         <button id="signOut">Đăng xuất</button>
       </div>
     </aside>
     <main>
       <header>
         <div><small>SMARTLIB / ADMIN</small><h1 id="title"></h1></div>
-        <input id="search" placeholder="Tìm kiếm">
-        <button id="bell" title="Notifications">♧ <span id="count"></span></button>
+        <input id="search" aria-label="Tìm tài khoản" placeholder="Tìm tài khoản">
         <div class="avatar">AD</div>
       </header>
       <div id="content"></div>
     </main>
   </div>
-  <dialog id="modal">
-    <form id="form">
-      <h2 id="modalTitle"></h2>
-      <div id="fields"></div>
-      <div class="actions">
-        <button type="button" id="cancel"></button>
-        <button class="primary" type="submit" id="save"></button>
-      </div>
-    </form>
-  </dialog>
   <dialog id="createUserModal">
     <form id="createUserForm">
       <h2>Thêm tài khoản</h2>
       <label>Email<input name="email" type="email" autocomplete="off" required></label>
-      <label>Mật khẩu tạm thời<input name="password" type="password" minlength="6" autocomplete="new-password" required></label>
+      <label>Mật khẩu tạm thời<input name="password" type="password" minlength="12" autocomplete="new-password" required></label>
       <label>Vai trò<select name="role"><option value="reader">Độc giả</option><option value="librarian">Thủ thư</option><option value="admin">Quản trị viên</option></select></label>
       <p class="muted">Thông báo mật khẩu tạm thời cho người dùng và yêu cầu đổi sau khi đăng nhập.</p>
       <div class="actions"><button type="button" id="createCancel">Hủy</button><button class="primary" type="submit">Tạo tài khoản</button></div>

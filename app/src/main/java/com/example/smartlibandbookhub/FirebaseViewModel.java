@@ -3,7 +3,6 @@ package com.example.smartlibandbookhub;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
-import com.example.smartlibandbookhub.data.FirebaseRepository;
 import com.example.smartlibandbookhub.data.FirebaseDataSource;
 import com.example.smartlibandbookhub.data.OnlineBook;
 import com.example.smartlibandbookhub.data.OnlineLoan;
@@ -56,8 +55,6 @@ public final class FirebaseViewModel extends ViewModel {
   private List<OnlineBook> books = Collections.emptyList();
   private List<OnlineLoan> loans = Collections.emptyList();
   private int generation;
-
-  public FirebaseViewModel() { this(new FirebaseRepository()); }
 
   FirebaseViewModel(FirebaseDataSource repository) {
     this.repository = repository;

@@ -228,6 +228,19 @@ public class LibraryTest {
   }
 
   @Test
+  public void oldShelfLabelsDisplayWithoutSeparators() {
+    assertEquals("A1, Tầng 1", LibraryFormat.displayText("A1 · Tầng 1"));
+    assertEquals("A: Văn học", LibraryFormat.displayText("A — Văn học"));
+  }
+
+  @Test
+  public void reservationStatusReflectsPickupDate() {
+    Loan loan = s.reserve(Role.READER, "a", "1", DAY + 1, DAY);
+    assertEquals("ĐÃ ĐẶT LỊCH", LoanRowBinder.status(loan, DAY));
+    assertEquals("SẴN SÀNG NHẬN", LoanRowBinder.status(loan, DAY + 1));
+  }
+
+  @Test
   public void invalidRulesLeaveCurrentRulesUntouched() {
     reject(() -> s.rules(Role.ADMIN, 0, 14, 7, 1, 3000));
     reject(() -> s.rules(Role.ADMIN, 3, 14, 7, 1, -1));

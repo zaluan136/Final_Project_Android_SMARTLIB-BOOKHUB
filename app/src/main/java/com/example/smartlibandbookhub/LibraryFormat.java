@@ -10,6 +10,10 @@ import java.util.TimeZone;
 final class LibraryFormat {
   private LibraryFormat() {}
 
+  static String displayText(String value) {
+    return value == null ? "" : value.replace(" · ", ", ").replace(" — ", ": ");
+  }
+
   static String money(long amount) {
     return NumberFormat.getIntegerInstance(new Locale("vi", "VN")).format(amount) + " đ";
   }

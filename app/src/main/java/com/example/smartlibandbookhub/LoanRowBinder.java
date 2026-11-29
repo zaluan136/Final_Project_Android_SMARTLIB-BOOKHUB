@@ -28,18 +28,21 @@ final class LoanRowBinder {
 
   void bindLoan(View row, Loan loan, boolean desk) {
     Book book = library.book(loan.bookId);
-    ((TextView) row.findViewById(R.id.loan_status)).setText(status(loan));
+    long today = LibraryFormat.today();
+    ((TextView) row.findViewById(R.id.loan_status)).setText(status(loan, today));
     ((TextView) row.findViewById(R.id.loan_title)).setText(book.title);
+    String reader = Library.READER_ID.equals(loan.readerId) ? "Độc giả demo" : loan.readerId;
     ((TextView) row.findViewById(R.id.loan_reader))
-        .setText("Phiếu #" + loan.id.substring(0, 8) + " · " + loan.readerId);
+        .setText("Phiếu #" + loan.id.substring(0, Math.min(loan.id.length(), 8)) + ", " + reader);
     ((TextView) row.findViewById(R.id.loan_date))
         .setText(loan.status == Status.BORROWED || loan.status == Status.RETURNED
-            ? "Hạn trả: " + LibraryFormat.date(loan.dueDay) + " · Gia hạn: " + loan.renewals + " lần"
-            : "Hẹn nhận: " + LibraryFormat.date(loan.pickupDay) + " · " + book.shelf);
+            ? "Hạn trả: " + LibraryFormat.date(loan.dueDay) + "\nSố lần gia hạn: " + loan.renewals + " lần"
+            : (loan.status == Status.WAITING ? "Ngày dự kiến nhận: " : "Ngày hẹn nhận: ")
+                + LibraryFormat.date(loan.pickupDay) + "\nVị trí: " + LibraryFormat.displayText(book.shelf));
     TextView returned = row.findViewById(R.id.loan_return);
     returned.setVisibility(loan.status == Status.RETURNED ? View.VISIBLE : View.GONE);
     returned.setText(loan.status == Status.RETURNED ? "Đã trả: " + LibraryFormat.date(loan.returnDay) : "");
-    long fine = library.fine(loan, LibraryFormat.today());
+    long fine = library.fine(loan, today);
     TextView fineView = row.findViewById(R.id.loan_fine);
     fineView.setVisibility(fine > 0 ? View.VISIBLE : View.GONE);
     fineView.setText(fine > 0 ? "Phí quá hạn "
@@ -51,7 +54,7 @@ final class LoanRowBinder {
       action.setOnClickListener(v -> confirmation.confirm("Bàn giao “" + book.title + "” cho độc giả?",
           () -> viewModel.checkout(role, loan.id, LibraryFormat.today())));
     } else if (desk && loan.status == Status.BORROWED) {
-      action.setText("Xác nhận nhận trả");
+      action.setText("Xác nhận trả sách");
       action.setOnClickListener(v -> confirmation.confirm("Đã nhận lại “" + book.title
           + "”? Phí quá hạn được ghi nhận, chưa phải thanh toán.",
           () -> viewModel.returnBook(role, loan.id, LibraryFormat.today())));
@@ -71,14 +74,14 @@ final class LoanRowBinder {
   }
 
 
-  private String status(Loan l) {
+  static String status(Loan l, long today) {
     switch (l.status) {
       case RESERVED:
-        return "SẴN SÀNG NHẬN";
+        return l.pickupDay > today ? "ĐÃ ĐẶT LỊCH" : "SẴN SÀNG NHẬN";
       case WAITING:
         return "ĐANG CHỜ CÓ SÁCH";
       case BORROWED:
-        return l.dueDay < LibraryFormat.today() ? "QUÁ HẠN · " + (LibraryFormat.today() - l.dueDay) + " NGÀY" : "ĐANG MƯỢN";
+        return l.dueDay < today ? "QUÁ HẠN " + (today - l.dueDay) + " NGÀY" : "ĐANG MƯỢN";
       case RETURNED:
         return "ĐÃ TRẢ";
       case CANCELLED:

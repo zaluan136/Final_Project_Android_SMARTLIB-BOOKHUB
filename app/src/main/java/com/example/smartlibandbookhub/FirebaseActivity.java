@@ -1,7 +1,6 @@
 package com.example.smartlibandbookhub;
 
 import android.os.Bundle;
-import android.text.InputType;
 import android.view.View;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -14,8 +13,11 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.google.android.material.textfield.TextInputEditText;
-import com.google.android.material.textfield.TextInputLayout;
+import com.google.android.material.datepicker.CalendarConstraints;
+import com.google.android.material.datepicker.CompositeDateValidator;
+import com.google.android.material.datepicker.DateValidatorPointBackward;
+import com.google.android.material.datepicker.DateValidatorPointForward;
+import com.google.android.material.datepicker.MaterialDatePicker;
 import com.google.firebase.FirebaseApp;
 import com.example.smartlibandbookhub.data.FirebaseRepository;
 import com.example.smartlibandbookhub.data.OnlineBook;
@@ -46,7 +48,10 @@ public final class FirebaseActivity extends AppCompatActivity {
           return i;
         });
     content = findViewById(R.id.firebase_content);
-    findViewById(R.id.firebase_back).setOnClickListener(v -> finish());
+    findViewById(R.id.firebase_back).setOnClickListener(v -> {
+      if (isTaskRoot()) startActivity(new android.content.Intent(this, MainActivity.class));
+      finish();
+    });
     if (FirebaseApp.getApps(this).isEmpty()) {
       label("Thư viện trực tuyến", 28);
       label("Chưa kết nối thư viện", 20);
@@ -81,16 +86,16 @@ public final class FirebaseActivity extends AppCompatActivity {
     if ("login".equals(state.screen) && "login".equals(renderedScreen)) return;
     renderedScreen = state.screen;
     content.removeAllViews();
-    label("BookHub · Trực tuyến", 27);
     if ("login".equals(state.screen)) {
       login();
       return;
     }
+    label("Thư viện trực tuyến", 27);
     button("Đăng xuất", viewModel::signOut);
     if ("verify".equals(state.screen)) {
       label("Xác minh địa chỉ email để tiếp tục. Kiểm tra hộp thư và cả mục thư rác.", 16);
       button("Gửi email xác minh", viewModel::sendVerification);
-      button("Tôi đã xác minh · Kiểm tra lại", viewModel::checkVerification);
+      button("Tôi đã xác minh, kiểm tra lại", viewModel::checkVerification);
       return;
     }
     if (state.busy) {
@@ -102,64 +107,84 @@ public final class FirebaseActivity extends AppCompatActivity {
       button("Thử lại", viewModel::refresh);
       return;
     }
-    label("Vai trò được cấp: " + state.role, 14);
+    label("Vai trò: " + roleLabel(state.role), 14);
     button("Làm mới dữ liệu", viewModel::refresh);
     label("Danh mục sách", 22);
     if (state.books.isEmpty()) label("Thư viện chưa có sách. Quản trị cần nhập danh mục ban đầu.", 15);
     for (OnlineBook book : state.books) {
-      label(book.title + "\n" + book.author + " · Kệ "
-          + book.shelf + "\nSẵn sàng: " + book.available, 16);
+      label(book.title + "\n" + LibraryFormat.displayText(book.author) + "\nVị trí: "
+          + LibraryFormat.displayText(book.shelf) + "\nSố bản có sẵn: " + book.available, 16);
       if ("reader".equals(state.role)) {
-        button("Đặt nhận hôm nay · " + book.title, () -> {
-          Map<String, Object> data = new HashMap<>();
-          data.put("bookId", book.id);
-          data.put("pickupDay", (System.currentTimeMillis() + 7 * 3600000L) / 86400000L);
-          confirmCommand("reserve", data);
-        });
+        button("Chọn ngày nhận sách: " + book.title, () -> choosePickupDay(book.id));
       }
     }
     boolean staff = state.role.equals("admin") || state.role.equals("librarian");
-    label(staff ? "Quầy mượn–trả (tối đa 100 phiếu)" : "Phiếu của bạn (tối đa 100 phiếu)", 22);
+    label(staff ? "Quầy mượn và trả sách (tối đa 100 phiếu)" : "Phiếu của bạn (tối đa 100 phiếu)", 22);
     if (state.loans.isEmpty()) label("Chưa có phiếu mượn nào.", 15);
     for (OnlineLoan loan : state.loans) {
       String status = loan.status;
-      label(loan.title + " · " + status, 16);
+      label(loan.title + "\n" + loanStatusLabel(status), 16);
       Long due = loan.dueDay;
       if (due != null && due > 0) {
-        label("Hạn trả: " + new java.text.SimpleDateFormat("dd/MM/yyyy", java.util.Locale.ROOT)
-            .format(new java.util.Date(due * 86400000L)), 14);
+        label("Hạn trả: " + LibraryFormat.date(due), 14);
       }
       if ("BORROWED".equals(status)) {
         button(staff ? "Xác nhận trả sách" : "Gia hạn",
             () -> loanCommand(staff ? "return" : "renew", loan.id));
       }
       if ("RESERVED".equals(status)) {
-        button(staff ? "Xác nhận bàn giao" : "Hủy đặt sách",
+        button(staff ? "Xác nhận bàn giao" : "Hủy yêu cầu",
             () -> loanCommand(staff ? "checkout" : "cancel", loan.id));
       }
     }
   }
 
+  private String loanStatusLabel(String status) {
+    if (status == null) return "Không rõ trạng thái";
+    switch (status) {
+      case "RESERVED": return "Đã đặt lịch";
+      case "BORROWED": return "Đang mượn";
+      case "RETURNED": return "Đã trả";
+      case "CANCELLED": return "Đã hủy";
+      case "EXPIRED": return "Hết hạn nhận";
+      case "WAITING": return "Đang chờ sách";
+      default: return status;
+    }
+  }
+
+  private String roleLabel(String role) {
+    switch (role) {
+      case "admin": return "Quản trị viên";
+      case "librarian": return "Thủ thư";
+      case "reader": return "Độc giả";
+      default: return role;
+    }
+  }
+
   private void login() {
-    label("Tài khoản dùng chung với thư viện. Quyền thủ thư được cấp từ máy chủ.", 15);
-    EditText email = input("Email", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+    View form = getLayoutInflater().inflate(R.layout.view_online_login, content, false);
+    content.addView(form);
+    EditText email = form.findViewById(R.id.login_email);
     emailField = email;
     email.setText(restoredEmail);
-    EditText password = input("Mật khẩu", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-    button("Đăng nhập", () -> {
+    EditText password = form.findViewById(R.id.login_password);
+    form.findViewById(R.id.login_submit).setOnClickListener(v -> {
+      if (busy) return;
       String e = email.getText().toString().trim();
       String p = password.getText().toString();
       if (e.isEmpty() || p.isEmpty()) message("Nhập email và mật khẩu.");
       else viewModel.signIn(e, p);
     });
-    button("Tạo tài khoản độc giả", () -> {
+    form.findViewById(R.id.login_register).setOnClickListener(v -> {
+      if (busy) return;
       String e = email.getText().toString().trim();
       String p = password.getText().toString();
       if (!android.util.Patterns.EMAIL_ADDRESS.matcher(e).matches() || p.length() < 12)
         message("Nhập email hợp lệ và mật khẩu ít nhất 12 ký tự.");
       else viewModel.register(e, p);
     });
-    button("Quên mật khẩu", () -> {
+    form.findViewById(R.id.login_reset).setOnClickListener(v -> {
+      if (busy) return;
       String e = email.getText().toString().trim();
       if (!android.util.Patterns.EMAIL_ADDRESS.matcher(e).matches())
         message("Nhập email hợp lệ trước.");
@@ -171,6 +196,30 @@ public final class FirebaseActivity extends AppCompatActivity {
   protected void onSaveInstanceState(Bundle out) {
     if (emailField != null) out.putString("email", emailField.getText().toString());
     super.onSaveInstanceState(out);
+  }
+
+  private void choosePickupDay(String bookId) {
+    long dayMillis = 86400000L;
+    long today = Math.floorDiv(System.currentTimeMillis() + 7 * 3600000L, dayMillis) * dayMillis;
+    long lastDay = today + 7 * dayMillis;
+    CalendarConstraints constraints = new CalendarConstraints.Builder()
+        .setStart(today)
+        .setEnd(lastDay)
+        .setValidator(CompositeDateValidator.allOf(java.util.Arrays.asList(
+            DateValidatorPointForward.from(today), DateValidatorPointBackward.before(lastDay))))
+        .build();
+    MaterialDatePicker<Long> picker = MaterialDatePicker.Builder.datePicker()
+        .setTitleText("Chọn ngày đến nhận sách")
+        .setSelection(today)
+        .setCalendarConstraints(constraints)
+        .build();
+    picker.addOnPositiveButtonClickListener(selection -> {
+      Map<String, Object> data = new HashMap<>();
+      data.put("bookId", bookId);
+      data.put("pickupDay", Math.floorDiv(selection, dayMillis));
+      confirmCommand("reserve", data);
+    });
+    picker.show(getSupportFragmentManager(), "pickup_day");
   }
 
   private void loanCommand(String command, String loanId) {
@@ -222,22 +271,4 @@ public final class FirebaseActivity extends AppCompatActivity {
     content.addView(b);
   }
 
-  private EditText input(String hint, int type) {
-    TextInputLayout layout = new TextInputLayout(this, null, com.google.android.material.R.attr.textInputOutlinedStyle);
-    layout.setHint(hint);
-    layout.setBoxBackgroundMode(TextInputLayout.BOX_BACKGROUND_OUTLINE);
-    int r = Math.round(16 * getResources().getDisplayMetrics().density);
-    layout.setBoxCornerRadii(r, r, r, r);
-    LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-    int margin = Math.round(6 * getResources().getDisplayMetrics().density);
-    lp.topMargin = margin;
-    lp.bottomMargin = margin;
-    layout.setLayoutParams(lp);
-    TextInputEditText e = new TextInputEditText(this);
-    e.setInputType(type);
-    e.setSingleLine();
-    layout.addView(e);
-    content.addView(layout);
-    return e;
-  }
 }

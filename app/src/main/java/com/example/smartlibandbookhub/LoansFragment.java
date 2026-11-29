@@ -35,14 +35,8 @@ public final class LoansFragment extends Fragment {
     header.findViewById(R.id.loans_explore).setOnClickListener(
         v -> ((MainActivity) requireActivity()).showExplore());
     displayedLibrary = null;
-  }
-
-  @Override
-  public void onStart() {
-    super.onStart();
     MainActivity activity = (MainActivity) requireActivity();
     LibraryViewModel viewModel = activity.libraryViewModel();
-    viewModel.getState().removeObservers(getViewLifecycleOwner());
     viewModel.getState().observe(getViewLifecycleOwner(), state -> {
       if (state.library == null) return;
       if (displayedLibrary == state.library && displayedRole == state.role) return;
@@ -53,6 +47,7 @@ public final class LoansFragment extends Fragment {
         Library.Loan loan = state.library.loans.get(i);
         if (loan.readerId.equals(Library.READER_ID)) entries.add(loan);
       }
+      entries.sort((first, second) -> Boolean.compare(second.active(), first.active()));
       int overdue = 0;
       long today = LibraryFormat.today();
       for (Library.Loan loan : entries) {

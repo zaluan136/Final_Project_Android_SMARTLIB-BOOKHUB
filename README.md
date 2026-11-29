@@ -9,7 +9,7 @@
 | Chức năng | Ngoại tuyến | Firebase |
 |---|---|---|
 | Danh mục, tìm tên/tác giả/ISBN không dấu, lọc thể loại | Có | Đọc tối đa 100 đầu sách, chưa tìm kiếm/phân trang |
-| Đặt ngày nhận trong 7 ngày, chặn trùng, giới hạn phiếu | Có | API kiểm tra 7 ngày; giao diện hiện đặt nhận hôm nay |
+| Đặt ngày nhận trong 7 ngày, chặn trùng, giới hạn phiếu | Có | Có chọn ngày; API kiểm tra ngày, cần kiểm thử trên project thật |
 | Hàng chờ FIFO và tự chuyển khi có sách | Có | Chưa triển khai; từ chối khi hết bản |
 | Thủ thư bàn giao, nhận trả; độc giả gia hạn/hủy | Có | Đã viết client + callable functions; chưa xác nhận trên project thật |
 | Phí quá hạn, snapshot ngày trả/đơn giá | Có | Đã viết kiểm tra phía máy chủ; phí ghi nhận, không phải đã thu |
@@ -17,7 +17,7 @@
 | Đăng ký, xác minh email, đăng nhập, quên mật khẩu | Không; chỉ đổi vai trò demo | Đã tích hợp SDK, cần bật Auth và cấu hình project |
 | Phân quyền và giao dịch tồn kho trên server | Không có bảo vệ đa người dùng | Có mã Functions + Rules; chưa kiểm thử tích hợp Firestore |
 | Quét camera QR/barcode, RFID, push notifications | Chưa có | Chưa có |
-| Admin Web, quản lý tài khoản, báo cáo nâng cao | Chưa có | Chưa có |
+| Admin Web, quản lý tài khoản, báo cáo nâng cao | Không áp dụng | Có giao diện và API quản trị cục bộ ban đầu; chưa kiểm thử đầy đủ, báo cáo còn giới hạn |
 
 Giao diện Java/XML dùng Material 3 Expressive, hỗ trợ sáng/tối theo thiết bị. Chi tiết sách hiển thị tình trạng, vị trí và quy định mượn; bìa sách và sơ đồ vị trí vẫn là minh họa. Màn hình phiếu hiển thị cảnh báo khi có sách quá hạn, chỉ khi mở ứng dụng; chưa có thông báo hệ thống chạy nền.
 
@@ -33,7 +33,7 @@ Form thêm sách có thể chọn từ danh mục mẫu và chỉnh lại trư�
 
 ## Chạy demo
 
-- **Khám phá** → chọn sách → đặt ngày nhận hôm nay → **Phiếu mượn**.
+- **Khám phá** → chọn sách → chọn ngày nhận → **Phiếu mượn**.
 - Chuyển vai trò demo **Thủ thư** → **Quản lý** → xác nhận bàn giao.
 - Chuyển **Độc giả** → gia hạn; đổi về **Thủ thư** để nhận trả.
 - **Quản trị** → **Thư viện** → điều chỉnh quy định.
@@ -61,14 +61,16 @@ Các test Java kiểm tra nghiệp vụ độc lập; test Android kiểm tra kh
 
 - `domain/Library.java`: quy tắc demo, không phụ thuộc Android.
 - `data/LibraryStore.java`: JSON có phiên bản, ghi nguyên tử bằng `AtomicFile`; lỗi đọc không tự xóa dữ liệu.
-- `MainActivity.java` + `res/layout/`: giao diện demo; I/O ở executor riêng.
+- `MainActivity.java`, các `Fragment`, `LibraryViewModel.java` và `res/layout/`: điều hướng, trạng thái và giao diện demo; I/O chạy trên executor riêng.
 - `BookPicker.java`: tìm và chọn sách từ nguồn mẫu; chưa kết nối API metadata.
 - `FirebaseActivity.java`: đăng nhập và các thao tác trực tuyến; không có bộ chọn vai trò.
 - `firebase/functions/`: kiểm tra quyền, giao dịch nhiều tài liệu, khóa chống đặt trùng và receipt chống lặp yêu cầu.
 - `firebase/firestore.rules`: client chỉ đọc theo quyền, mọi ghi bị từ chối; Functions dùng Admin SDK.
 
+Tên lớp Java dùng PascalCase, tên phương thức và biến dùng camelCase; tài nguyên Android dùng snake_case. Các layout `activity_main.xml` có phiên bản theo chiều rộng để đổi giữa thanh điều hướng dưới và thanh bên; phần nội dung còn lặp giữa các phiên bản nên khi sửa giao diện cần kiểm tra cả điện thoại lẫn màn hình lớn. Một số chuỗi vẫn nằm trong Java và cần chuyển dần vào `strings.xml` khi chỉnh từng màn hình.
+
 ## Giới hạn an toàn và bước tiếp theo
 
 Demo lưu dữ liệu cục bộ không mã hóa bổ sung, tắt Android backup; không dùng tài khoản hoặc dữ liệu cá nhân thật. Chọn vai trò demo không phải xác thực. Các trường công khai của mô hình demo chỉ phục vụ nội bộ, không phải ranh giới bảo mật.
 
-Firebase cần kiểm thử tích hợp trước khi sử dụng thật, đặc biệt tranh chấp bản sách cuối cùng, phân quyền giữa hai độc giả, retry sau mất mạng và giới hạn truy vấn. Tiếp theo là hàng chờ online, CRUD online, phân trang, thông báo, QR, kiểm thử API 24/37 và màn hình lớn, accessibility, quản lý tài khoản và Admin Web. Không có cam kết “không có lỗ hổng” khi các kiểm tra đó chưa hoàn thành.
+Firebase cần kiểm thử tích hợp trước khi sử dụng thật, đặc biệt tranh chấp bản sách cuối cùng, phân quyền giữa hai độc giả, retry sau mất mạng và giới hạn truy vấn. Tiếp theo là hàng chờ online, CRUD online, phân trang, thông báo, QR, kiểm thử API 24/37 và màn hình lớn, accessibility và hoàn thiện Admin Web. Không có cam kết “không có lỗ hổng” khi các kiểm tra đó chưa hoàn thành.

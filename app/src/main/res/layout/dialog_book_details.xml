@@ -16,6 +16,9 @@
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
             android:orientation="horizontal">
+            <FrameLayout
+                android:layout_width="88dp"
+                android:layout_height="120dp">
             <TextView
                 android:id="@+id/detail_cover"
                 style="?attr/textAppearanceTitleMedium"
@@ -28,6 +31,14 @@
                 android:importantForAccessibility="no"
                 android:textColor="?attr/colorOnPrimaryContainer"
                 android:background="@drawable/detail_cover_background" />
+            <ImageView
+                android:id="@+id/detail_cover_image"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="@string/cover"
+                android:scaleType="centerCrop"
+                android:visibility="gone" />
+            </FrameLayout>
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
@@ -79,6 +90,27 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:textColor="?attr/colorOnSurfaceVariant" />
+        <LinearLayout
+            android:id="@+id/detail_publishing_section"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:orientation="vertical"
+            android:visibility="gone">
+            <TextView
+                style="?attr/textAppearanceTitleMedium"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/book_publishing_details"
+                android:textColor="?attr/colorOnSurface" />
+            <TextView
+                android:id="@+id/detail_publishing"
+                style="?attr/textAppearanceBodyMedium"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:textColor="?attr/colorOnSurfaceVariant" />
+        </LinearLayout>
         <TextView
             style="?attr/textAppearanceTitleMedium"
             android:layout_width="match_parent"
@@ -92,6 +124,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
+            android:background="@drawable/panel"
+            android:padding="16dp"
             android:lineSpacingExtra="5dp"
             android:textColor="?attr/colorOnSurfaceVariant" />
     </LinearLayout>

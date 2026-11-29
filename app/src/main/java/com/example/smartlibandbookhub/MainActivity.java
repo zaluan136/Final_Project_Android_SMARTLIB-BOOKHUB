@@ -51,6 +51,7 @@ public final class MainActivity extends AppCompatActivity {
   private SortBy sortBy = SortBy.DEFAULT;
   private boolean onlyAvailable = false;
   private boolean busy;
+  private long loadedDay = Long.MIN_VALUE;
   private static final String[] ROLES = {"Độc giả", "Thủ thư", "Quản trị"};
 
   @Override
@@ -62,22 +63,11 @@ public final class MainActivity extends AppCompatActivity {
         new LibraryViewModelFactory(this, getIntent().getExtras(), getApplication(),
             new LibraryRepository(getApplicationContext()))).get(LibraryViewModel.class);
     formDialogs = new LibraryFormDialogs(this, viewModel, saved);
-    if (getSupportFragmentManager().findFragmentById(R.id.explore_container) == null) {
-      getSupportFragmentManager().beginTransaction()
-          .add(R.id.explore_container, new ExploreFragment()).commitNow();
-    }
-    if (getSupportFragmentManager().findFragmentById(R.id.profile_container) == null) {
-      getSupportFragmentManager().beginTransaction()
-          .add(R.id.profile_container, new ProfileFragment()).commitNow();
-    }
-    if (getSupportFragmentManager().findFragmentById(R.id.loans_container) == null) {
-      getSupportFragmentManager().beginTransaction()
-          .add(R.id.loans_container, new LoansFragment()).commitNow();
-    }
-    if (getSupportFragmentManager().findFragmentById(R.id.manage_container) == null) {
-      getSupportFragmentManager().beginTransaction()
-          .add(R.id.manage_container, new ManageFragment()).commitNow();
-    }
+    loadedDay = saved == null ? Long.MIN_VALUE : saved.getLong("loaded_day", Long.MIN_VALUE);
+    ensureFragment(R.id.explore_container, ExploreFragment.class);
+    ensureFragment(R.id.profile_container, ProfileFragment.class);
+    ensureFragment(R.id.loans_container, LoansFragment.class);
+    ensureFragment(R.id.manage_container, ManageFragment.class);
     ViewCompat.setOnApplyWindowInsetsListener(
         findViewById(R.id.main),
         (v, insets) -> {
@@ -199,9 +189,16 @@ public final class MainActivity extends AppCompatActivity {
     if (viewModel.getState().getValue().library == null && !busy) load();
   }
 
+  private void ensureFragment(int containerId, Class<? extends androidx.fragment.app.Fragment> type) {
+    if (getSupportFragmentManager().findFragmentById(containerId) == null) {
+      getSupportFragmentManager().beginTransaction().add(containerId, type, null).commitNow();
+    }
+  }
+
   @Override
   protected void onSaveInstanceState(Bundle out) {
     super.onSaveInstanceState(out);
+    out.putLong("loaded_day", loadedDay);
     out.putString("role", role.name());
     out.putInt("tab", tab);
     out.putString("query", query);
@@ -211,8 +208,15 @@ public final class MainActivity extends AppCompatActivity {
     formDialogs.saveState(out);
   }
 
+  @Override
+  protected void onResume() {
+    super.onResume();
+    if (library != null && !busy && loadedDay != today()) load();
+  }
+
   private void load() {
-    viewModel.load(today());
+    loadedDay = today();
+    viewModel.load(loadedDay);
   }
 
   private void render() {
@@ -243,9 +247,9 @@ public final class MainActivity extends AppCompatActivity {
     filterChips.removeAllViews();
     categoryChipViews.clear();
 
-    // 1. Sort Chip
     sortChip = new Chip(this, null, com.google.android.material.R.attr.chipStyle);
     sortChip.setChipIconResource(R.drawable.ic_sort);
+    sortChip.setChipIconTintResource(R.color.muted);
     sortChip.setChipIconVisible(true);
     sortChip.setCheckable(false);
     sortChip.setEnsureMinTouchTargetSize(true);
@@ -270,7 +274,6 @@ public final class MainActivity extends AppCompatActivity {
         });
     filterChips.addView(sortChip);
 
-    // 2. Only Available Filter Chip
     availChip = new Chip(this, null, com.google.android.material.R.attr.chipStyle);
     availChip.setText(R.string.only_available);
     availChip.setCheckable(true);
@@ -282,7 +285,6 @@ public final class MainActivity extends AppCompatActivity {
         });
     filterChips.addView(availChip);
 
-    // 3. Category Filter Chips
     Set<String> categories = new LinkedHashSet<>();
     categories.add("Tất cả");
     for (Book b : library.books) if (!b.archived) categories.add(b.category);
@@ -332,7 +334,6 @@ public final class MainActivity extends AppCompatActivity {
   }
 
 
-
   void showExplore() {
     if (!busy) navigation.setSelectedItemId(R.id.nav_explore);
   }
@@ -354,6 +355,5 @@ public final class MainActivity extends AppCompatActivity {
     }
     snackbar.show();
   }
-
 
 }

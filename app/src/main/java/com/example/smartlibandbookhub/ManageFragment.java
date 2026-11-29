@@ -36,14 +36,8 @@ public final class ManageFragment extends Fragment {
     header.findViewById(R.id.manage_add_book).setOnClickListener(
         v -> ((MainActivity) requireActivity()).addBook());
     displayedLibrary = null;
-  }
-
-  @Override
-  public void onStart() {
-    super.onStart();
     MainActivity activity = (MainActivity) requireActivity();
     LibraryViewModel viewModel = activity.libraryViewModel();
-    viewModel.getState().removeObservers(getViewLifecycleOwner());
     viewModel.getState().observe(getViewLifecycleOwner(), state -> {
       if (state.library == null) return;
       header.findViewById(R.id.manage_add_book).setEnabled(!state.loading);

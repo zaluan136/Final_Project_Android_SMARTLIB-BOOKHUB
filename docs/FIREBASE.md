@@ -59,4 +59,4 @@ Các test Node hiện kiểm tra policy thuần, **chưa kiểm tra các giao d�
 
 ## Phạm vi online hiện tại
 
-Đăng nhập/đăng ký/xác minh/khôi phục mật khẩu, đọc danh mục/phiếu, đặt nhận hôm nay, bàn giao, hủy, gia hạn, trả sách. Callable hỗ trợ ngày hẹn trong 7 ngày, giao diện chưa có bộ chọn ngày online. Hàng chờ, CRUD online, thông báo đẩy, quản trị tài khoản trong UI và phân trang chưa triển khai. Cấu hình, dữ liệu demo và tài khoản online độc lập nhau.
+Đăng nhập/đăng ký/xác minh/khôi phục mật khẩu, đọc danh mục/phiếu, chọn ngày hẹn trong 7 ngày, bàn giao, hủy, gia hạn, trả sách. Hàng chờ online, CRUD online trong ứng dụng, thông báo đẩy và phân trang chưa triển khai. Web quản trị có mã quản lý tài khoản và danh mục qua API cục bộ, cần kiểm thử tích hợp trước khi sử dụng. Cấu hình, dữ liệu demo và tài khoản online độc lập nhau.

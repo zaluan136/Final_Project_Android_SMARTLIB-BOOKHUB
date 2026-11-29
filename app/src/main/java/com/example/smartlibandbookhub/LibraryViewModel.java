@@ -8,7 +8,6 @@ import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.SavedStateHandle;
-import com.example.smartlibandbookhub.data.LibraryRepository;
 import com.example.smartlibandbookhub.data.LibraryDataSource;
 import com.example.smartlibandbookhub.domain.Library;
 import java.util.concurrent.ExecutorService;
@@ -72,13 +71,6 @@ public final class LibraryViewModel extends AndroidViewModel {
   private Exception error;
   private final MutableLiveData<Result> result = new MutableLiveData<>();
   private boolean busy;
-
-  public LibraryViewModel(@NonNull Application application, SavedStateHandle savedState) {
-    super(application);
-    this.savedState = savedState;
-    repository = new LibraryRepository(application);
-    publish();
-  }
 
   LibraryViewModel(@NonNull Application application, SavedStateHandle savedState, LibraryDataSource repository) {
     super(application);

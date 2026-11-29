@@ -32,7 +32,7 @@ final class BookDialogs {
         .inflate(R.layout.dialog_book_details, null);
     ((android.widget.TextView) details.findViewById(R.id.detail_cover)).setText(b.title);
     ((android.widget.TextView) details.findViewById(R.id.detail_title)).setText(b.title);
-    ((android.widget.TextView) details.findViewById(R.id.detail_author)).setText(b.author);
+    ((android.widget.TextView) details.findViewById(R.id.detail_author)).setText(LibraryFormat.displayText(b.author));
     ((android.widget.TextView) details.findViewById(R.id.detail_category)).setText(b.category);
     ((android.widget.TextView) details.findViewById(R.id.detail_description)).setText(
         b.description.trim().isEmpty() ? context.getString(R.string.book_description_empty) : b.description);
@@ -41,7 +41,7 @@ final class BookDialogs {
         available > 0 ? context.getString(R.string.book_availability, available, b.copies)
             : context.getString(R.string.book_unavailable));
     ((android.widget.TextView) details.findViewById(R.id.detail_info)).setText(
-        context.getString(R.string.book_detail_info, b.shelf, b.isbn, library.loanDays,
+        context.getString(R.string.book_detail_info, LibraryFormat.displayText(b.shelf), b.isbn, library.loanDays,
             LibraryFormat.money(library.dailyFine)));
     MaterialAlertDialogBuilder dialog =
         new MaterialAlertDialogBuilder(context)
@@ -59,7 +59,20 @@ final class BookDialogs {
                   confirmation.confirm(
                       "Ẩn “" + b.title + "” khỏi danh mục?",
                       () -> viewModel.archive(role, b.id, LibraryFormat.today())));
-    dialog.show();
+    androidx.appcompat.app.AlertDialog shown = dialog.create();
+    shown.setOnShowListener(ignored -> {
+      android.widget.Button action = shown.getButton(android.content.DialogInterface.BUTTON_POSITIVE);
+      if (action instanceof com.google.android.material.button.MaterialButton) {
+        com.google.android.material.button.MaterialButton primary =
+            (com.google.android.material.button.MaterialButton) action;
+        primary.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
+            com.google.android.material.color.MaterialColors.getColor(primary,
+                androidx.appcompat.R.attr.colorPrimary)));
+        primary.setTextColor(com.google.android.material.color.MaterialColors.getColor(primary,
+            com.google.android.material.R.attr.colorOnPrimary));
+      }
+    });
+    shown.show();
   }
 
   private void pickup(Book b) {
