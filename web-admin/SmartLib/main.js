@@ -96,7 +96,7 @@ async function openPage(page){
       let rows;
       if(page==="books"){
         allBooks = items;
-        rows=items.map(x=>'<tr class="'+(x.archived?'archived-row':'')+'"><td>'+escapeHtml(x.title)+'</td><td>'+escapeHtml(x.author)+'</td><td>'+escapeHtml(x.category||"—")+'</td><td>'+escapeHtml(x.shelf||"—")+'</td><td>'+x.available+' / '+x.copies+'</td><td><span class="pill '+(x.archived?'warn':'')+'">'+(x.archived?'Đã lưu trữ':'Đang sử dụng')+'</span></td><td><button onclick="editBook(\''+escapeHtml(x.id)+'\')">Sửa</button> <button onclick="archiveBook(\''+escapeHtml(x.id)+'\','+(!x.archived)+')">'+(x.archived?'Khôi phục':'Lưu trữ')+'</button></td></tr>').join("");
+        rows=items.map(x=>'<tr class="'+(x.archived?'archived-row':'')+'"><td><div class="book-list-item"><span class="book-thumb" data-book-cover="'+escapeHtml(x.id)+'" aria-label="Chưa có ảnh bìa">▤</span><button class="book-title" onclick="showBookDetails(\''+escapeHtml(x.id)+'\')">'+escapeHtml(x.title)+'</button></div></td><td>'+escapeHtml(x.author)+'</td><td>'+escapeHtml(x.category||"—")+'</td><td>'+escapeHtml(x.shelf||"—")+'</td><td>'+x.available+' / '+x.copies+'</td><td><span class="pill '+(x.archived?'warn':'')+'">'+(x.archived?'Đã lưu trữ':'Đang sử dụng')+'</span></td><td><button onclick="editBook(\''+escapeHtml(x.id)+'\')">Sửa</button> <button onclick="archiveBook(\''+escapeHtml(x.id)+'\','+(!x.archived)+')">'+(x.archived?'Khôi phục':'Lưu trữ')+'</button></td></tr>').join("");
       }else{
         const today=Math.floor((Date.now()+7*3600000)/86400000);
         rows=items.map(x=>{
@@ -109,6 +109,17 @@ async function openPage(page){
         }).join("");
       }
       $("content").innerHTML='<section class="card"><div class="toolbar"><h2>'+ (page==="books"?"Danh mục sách":"Phiếu mượn và trả")+'</h2>'+(page==="books"?'<button class="primary" onclick="addBook()">＋ Thêm sách</button>':'')+'<button id="refreshData">↻ Làm mới</button></div><div class="scroll"><table><thead><tr>'+headers.map(x=>'<th>'+x+'</th>').join("")+(page==="loans"?"<th>Thao tác</th>":"")+'</tr></thead><tbody>'+(rows||'<tr><td colspan="7" class="empty">Chưa có dữ liệu</td></tr>')+'</tbody></table></div></section>';
+      if (page === "books") {
+        $("content").querySelectorAll("[data-book-cover]").forEach(cover => {
+          const book = allBooks.find(item => item.id === cover.dataset.bookCover);
+          if (!book || typeof book.coverUrl !== "string" || !book.coverUrl.startsWith("https://")) return;
+          const image = document.createElement("img");
+          image.alt = "Bìa sách " + (book.title || "");
+          image.referrerPolicy = "no-referrer";
+          image.onload = () => { cover.replaceChildren(image); cover.removeAttribute("aria-label"); };
+          image.src = book.coverUrl;
+        });
+      }
       $("refreshData").onclick=()=>openPage(page);
     }catch(error){$("content").innerHTML='<section class="card error-card"><h2>Không tải được dữ liệu</h2><p>'+escapeHtml(error.message)+'</p><button onclick="openPage(\''+page+'\')">Thử lại</button></section>';}
     return;
@@ -168,6 +179,33 @@ async function loadSettings() {
 }
 window.loadSettings = loadSettings;
 window.openPage=openPage;
+window.showBookDetails = id => {
+  const book = allBooks.find(item => item.id === id);
+  if (!book) return;
+  const dialog = document.createElement("dialog");
+  dialog.innerHTML = `<div class="book-detail">
+    <div class="book-cover-placeholder">Chưa có ảnh bìa</div>
+    <div><h2></h2><p class="book-author"></p><p class="book-info"></p><p class="book-description"></p></div>
+    </div><div class="actions"><button type="button" class="book-close">Đóng</button><button type="button" class="primary book-edit">Sửa sách</button></div>`;
+  dialog.querySelector("h2").textContent = book.title || "Không có tên";
+  dialog.querySelector(".book-author").textContent = book.author || "Chưa có tác giả";
+  dialog.querySelector(".book-info").textContent = "ISBN: " + (book.isbn || "Chưa có") + " · Thể loại: " + (book.category || "Chưa có") + " · Kệ: " + (book.shelf || "Chưa có");
+  dialog.querySelector(".book-description").textContent = book.description || "Chưa có mô tả.";
+  if (typeof book.coverUrl === "string" && book.coverUrl.startsWith("https://")) {
+    const image = document.createElement("img");
+    image.className = "book-cover";
+    image.alt = "Bìa sách " + (book.title || "");
+    image.referrerPolicy = "no-referrer";
+    image.onload = () => dialog.querySelector(".book-cover-placeholder").replaceWith(image);
+    image.onerror = () => { dialog.querySelector(".book-cover-placeholder").textContent = "Không tải được ảnh bìa"; };
+    image.src = book.coverUrl;
+  }
+  document.body.append(dialog);
+  dialog.querySelector(".book-close").onclick = () => dialog.close();
+  dialog.querySelector(".book-edit").onclick = () => { dialog.close(); openBookDialog(book); };
+  dialog.addEventListener("close", () => dialog.remove());
+  dialog.showModal();
+};
 window.addBook = () => openBookDialog();
 window.editBook = id => {
   const book = allBooks.find(item => item.id === id);

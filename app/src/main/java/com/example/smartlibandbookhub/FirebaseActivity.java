@@ -314,13 +314,17 @@ public final class FirebaseActivity extends AppCompatActivity {
   }
 
   private void showCover(String url) {
-    if (url == null || !url.startsWith("https://")) return;
     android.widget.ImageView image = new android.widget.ImageView(this);
     int width = Math.round(100 * getResources().getDisplayMetrics().density);
     int height = Math.round(150 * getResources().getDisplayMetrics().density);
     image.setContentDescription("Bìa sách");
     image.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+    image.setImageResource(R.drawable.ic_book);
     content.addView(image, new LinearLayout.LayoutParams(width, height));
+    if (url == null || !url.startsWith("https://")) {
+      image.setContentDescription("Chưa có ảnh bìa");
+      return;
+    }
     new Thread(() -> {
       try {
         java.net.URL address = new java.net.URL(url);
@@ -331,7 +335,9 @@ public final class FirebaseActivity extends AppCompatActivity {
           android.graphics.BitmapFactory.Options options = new android.graphics.BitmapFactory.Options();
           options.inSampleSize = 4;
           android.graphics.Bitmap bitmap = android.graphics.BitmapFactory.decodeStream(stream, null, options);
-          runOnUiThread(() -> { if (!isDestroyed() && image.isAttachedToWindow()) image.setImageBitmap(bitmap); });
+          runOnUiThread(() -> {
+            if (!isDestroyed() && bitmap != null) image.setImageBitmap(bitmap);
+          });
         } finally { connection.disconnect(); }
       } catch (Exception ignored) { }
     }).start();
