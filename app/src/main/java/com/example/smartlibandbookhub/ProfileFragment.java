@@ -1,6 +1,5 @@
 package com.example.smartlibandbookhub;
 
-import android.content.Intent;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -38,9 +37,8 @@ public final class ProfileFragment extends Fragment {
     toggleSection(view, R.id.profile_map_toggle, R.id.profile_map_details);
     toggleSection(view, R.id.profile_about_toggle, R.id.profile_about_details);
     view.findViewById(R.id.profile_firebase).setOnClickListener(v -> {
-      if (!((MainActivity) requireActivity()).libraryViewModel().getState().getValue().loading) {
-        startActivity(new Intent(requireContext(), FirebaseActivity.class));
-      }
+      com.google.firebase.auth.FirebaseAuth.getInstance().signOut();
+      requireActivity().recreate();
     });
     editRules.setOnClickListener(v -> {
       if (!((MainActivity) requireActivity()).libraryViewModel().getState().getValue().loading) {
@@ -54,7 +52,7 @@ public final class ProfileFragment extends Fragment {
       ((TextView) view.findViewById(R.id.profile_rules)).setText(getString(
           R.string.borrowing_rules_details, library.maxLoans, library.loanDays,
           library.maxRenewals, library.renewalDays, LibraryFormat.money(library.dailyFine)));
-      editRules.setVisibility(state.role == Library.Role.ADMIN ? View.VISIBLE : View.GONE);
+      editRules.setVisibility(View.GONE);
       editRules.setEnabled(!state.loading);
       view.findViewById(R.id.profile_firebase).setEnabled(!state.loading);
     });

@@ -47,18 +47,8 @@ final class BookDialogs {
         new MaterialAlertDialogBuilder(context)
             .setView(details)
             .setNegativeButton("Đóng", null);
-    if (role == Role.READER)
-      dialog.setPositiveButton(
-          library.available(b.id) > 0 ? "Đặt lịch nhận" : "Đăng ký chờ", (d, w) -> pickup(b));
-    else
-      dialog
-          .setPositiveButton("Sửa thông tin", (d, w) -> editBook.accept(b))
-          .setNeutralButton(
-              "Ẩn sách",
-              (d, w) ->
-                  confirmation.confirm(
-                      "Ẩn “" + b.title + "” khỏi danh mục?",
-                      () -> viewModel.archive(role, b.id, LibraryFormat.today())));
+    if (role == Role.READER && available > 0)
+      dialog.setPositiveButton("Đặt lịch nhận", (d, w) -> pickup(b));
     androidx.appcompat.app.AlertDialog shown = dialog.create();
     shown.setOnShowListener(ignored -> {
       android.widget.Button action = shown.getButton(android.content.DialogInterface.BUTTON_POSITIVE);
@@ -88,8 +78,7 @@ final class BookDialogs {
                       + "” vào "
                       + LibraryFormat.date(day)
                       + "?\n\n"
-                      + "Nhận trong ngày hẹn. Nếu hết bản, yêu cầu vào hàng chờ theo thứ tự. Phiếu"
-                      + " hết hạn khi qua ngày hẹn.",
+                      + "Nhận trong ngày hẹn. Phiếu hết hạn khi qua ngày hẹn.",
                   () ->
                       viewModel.reserve(role, b.id, day, LibraryFormat.today()));
             },

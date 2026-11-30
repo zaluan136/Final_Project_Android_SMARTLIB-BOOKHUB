@@ -17,7 +17,7 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.lifecycle.ViewModelProvider;
 import com.example.smartlibandbookhub.domain.Library;
 import com.example.smartlibandbookhub.LibraryViewModel.SortBy;
-import com.example.smartlibandbookhub.data.LibraryRepository;
+import com.example.smartlibandbookhub.data.FirebaseLibrarySource;
 import com.example.smartlibandbookhub.domain.Library.*;
 import com.google.android.material.navigation.NavigationBarView;
 import com.google.android.material.button.MaterialButton;
@@ -58,10 +58,15 @@ public final class MainActivity extends AppCompatActivity {
   protected void onCreate(Bundle saved) {
     super.onCreate(saved);
     EdgeToEdge.enable(this);
+    com.google.firebase.auth.FirebaseUser current = com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();
+    if (current == null || !current.isEmailVerified()) {
+      showAuthentication();
+      return;
+    }
     setContentView(R.layout.activity_main);
     viewModel = new ViewModelProvider(this,
         new LibraryViewModelFactory(this, getIntent().getExtras(), getApplication(),
-            new LibraryRepository(getApplicationContext()))).get(LibraryViewModel.class);
+            new FirebaseLibrarySource())).get(LibraryViewModel.class);
     formDialogs = new LibraryFormDialogs(this, viewModel, saved);
     loadedDay = saved == null ? Long.MIN_VALUE : saved.getLong("loaded_day", Long.MIN_VALUE);
     ensureFragment(R.id.explore_container, ExploreFragment.class);
@@ -77,7 +82,16 @@ public final class MainActivity extends AppCompatActivity {
           v.setPadding(b.left, b.top, b.right, b.bottom);
           return WindowInsetsCompat.CONSUMED;
         });
-    role = Role.valueOf(viewModel.getSaved("role", Role.READER.name()));
+    role = Role.READER;
+    com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser().getIdToken(true)
+        .addOnSuccessListener(token -> {
+          Object claim = token.getClaims().get("role");
+          role = "admin".equals(claim) ? Role.ADMIN
+              : "librarian".equals(claim) ? Role.LIBRARIAN : Role.READER;
+          viewModel.setRole(role);
+          roleButton.setText(ROLES[role.ordinal()]);
+          render();
+        });
     tab = viewModel.getSaved("tab", R.id.nav_explore);
     query = viewModel.getSaved("query", "");
     category = viewModel.getSaved("category", "Tất cả");
@@ -119,22 +133,7 @@ public final class MainActivity extends AppCompatActivity {
       });
     }
     roleButton.setText(ROLES[role.ordinal()]);
-    roleButton.setOnClickListener(
-        v ->
-            new MaterialAlertDialogBuilder(this)
-                .setTitle("Vai trò trong bản demo")
-                .setSingleChoiceItems(
-                    ROLES,
-                    role.ordinal(),
-                    (d, which) -> {
-                      role = Role.values()[which];
-                      viewModel.setRole(role);
-                      roleButton.setText(ROLES[which]);
-                      d.dismiss();
-                      render();
-                    })
-                .setNegativeButton("Đóng", null)
-                .show());
+    roleButton.setEnabled(false);
     navigation.setSelectedItemId(tab);
     navigation.setOnItemSelectedListener(
         item -> {
@@ -146,7 +145,7 @@ public final class MainActivity extends AppCompatActivity {
         });
     viewModel.getState().observe(this, state -> {
       busy = state.loading;
-      roleButton.setEnabled(!busy);
+      roleButton.setEnabled(false);
       findViewById(R.id.loading).setVisibility(busy ? View.VISIBLE : View.GONE);
       formDialogs.setBusy(busy);
       if (library != state.library) {
@@ -189,6 +188,66 @@ public final class MainActivity extends AppCompatActivity {
     if (viewModel.getState().getValue().library == null && !busy) load();
   }
 
+  private void showAuthentication() {
+    setContentView(R.layout.activity_firebase);
+    android.widget.LinearLayout content = findViewById(R.id.firebase_content);
+    findViewById(R.id.firebase_back).setVisibility(View.GONE);
+    com.google.firebase.auth.FirebaseAuth auth = com.google.firebase.auth.FirebaseAuth.getInstance();
+    com.google.firebase.auth.FirebaseUser user = auth.getCurrentUser();
+    if (user != null) {
+      TextView info = new TextView(this);
+      info.setText("Vui lòng xác minh email trước khi tiếp tục.");
+      content.addView(info);
+      MaterialButton send = new MaterialButton(this);
+      send.setText("Gửi email xác minh");
+      send.setOnClickListener(v -> user.sendEmailVerification().addOnCompleteListener(t ->
+          authMessage(t.isSuccessful() ? "Đã gửi email xác minh." : "Không gửi được email xác minh.")));
+      content.addView(send);
+      MaterialButton check = new MaterialButton(this);
+      check.setText("Tôi đã xác minh");
+      check.setOnClickListener(v -> user.reload().addOnCompleteListener(t -> {
+        if (t.isSuccessful() && user.isEmailVerified()) recreate();
+        else authMessage("Email chưa được xác minh hoặc không thể kết nối.");
+      }));
+      content.addView(check);
+      MaterialButton signOut = new MaterialButton(this);
+      signOut.setText("Đăng xuất");
+      signOut.setOnClickListener(v -> { auth.signOut(); recreate(); });
+      content.addView(signOut);
+      return;
+    }
+    View form = getLayoutInflater().inflate(R.layout.view_online_login, content, false);
+    content.addView(form);
+    EditText email = form.findViewById(R.id.login_email);
+    EditText password = form.findViewById(R.id.login_password);
+    form.findViewById(R.id.login_submit).setOnClickListener(v -> {
+      String e = email.getText().toString().trim(), p = password.getText().toString();
+      if (e.isEmpty() || p.isEmpty()) { authMessage("Nhập email và mật khẩu."); return; }
+      auth.signInWithEmailAndPassword(e, p).addOnCompleteListener(t -> {
+        if (t.isSuccessful()) recreate(); else authMessage("Không thể đăng nhập. Kiểm tra thông tin và kết nối.");
+      });
+    });
+    form.findViewById(R.id.login_register).setOnClickListener(v -> {
+      String e = email.getText().toString().trim(), p = password.getText().toString();
+      if (!android.util.Patterns.EMAIL_ADDRESS.matcher(e).matches() || p.length() < 12) {
+        authMessage("Nhập email hợp lệ và mật khẩu ít nhất 12 ký tự."); return;
+      }
+      auth.createUserWithEmailAndPassword(e, p).addOnCompleteListener(t -> {
+        if (t.isSuccessful()) recreate(); else authMessage("Không thể tạo tài khoản.");
+      });
+    });
+    form.findViewById(R.id.login_reset).setOnClickListener(v -> {
+      String e = email.getText().toString().trim();
+      if (!android.util.Patterns.EMAIL_ADDRESS.matcher(e).matches()) { authMessage("Nhập email hợp lệ trước."); return; }
+      auth.sendPasswordResetEmail(e).addOnCompleteListener(t ->
+          authMessage("Nếu email đủ điều kiện, hướng dẫn khôi phục sẽ được gửi."));
+    });
+  }
+
+  private void authMessage(String message) {
+    new MaterialAlertDialogBuilder(this).setMessage(message).setPositiveButton("Đóng", null).show();
+  }
+
   private void ensureFragment(int containerId, Class<? extends androidx.fragment.app.Fragment> type) {
     if (getSupportFragmentManager().findFragmentById(containerId) == null) {
       getSupportFragmentManager().beginTransaction().add(containerId, type, null).commitNow();
@@ -205,7 +264,7 @@ public final class MainActivity extends AppCompatActivity {
     out.putString("category", category);
     out.putString("sort_by", sortBy.name());
     out.putBoolean("only_available", onlyAvailable);
-    formDialogs.saveState(out);
+    if (formDialogs != null) formDialogs.saveState(out);
   }
 
   @Override

@@ -9,7 +9,11 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.SavedStateHandle;
 import com.example.smartlibandbookhub.data.LibraryDataSource;
+import com.example.smartlibandbookhub.data.FirebaseLibrarySource;
 import com.example.smartlibandbookhub.domain.Library;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -133,33 +137,64 @@ public final class LibraryViewModel extends AndroidViewModel {
   }
 
   public void archive(Library.Role role, String bookId, long today) {
+    if (repository instanceof FirebaseLibrarySource) {
+      online("archiveBook", map("id", bookId), today, "Đã gửi yêu cầu lưu trữ sách.", false);
+      return;
+    }
     execute((library, r, day) -> library.archive(r, bookId), role, today, "Đã ẩn sách.", false);
   }
 
   public void reserve(Library.Role role, String bookId, long pickupDay, long today) {
+    if (repository instanceof FirebaseLibrarySource) {
+      online("reserve", map("bookId", bookId, "pickupDay", pickupDay), today,
+          "Đã ghi nhận yêu cầu. Xem trạng thái tại Phiếu mượn.", false);
+      return;
+    }
     execute((library, r, day) -> library.reserve(r, Library.READER_ID, bookId, pickupDay, day),
         role, today, "Đã ghi nhận yêu cầu. Xem trạng thái tại Phiếu mượn.", false);
   }
 
   public void checkout(Library.Role role, String loanId, long today) {
+    if (repository instanceof FirebaseLibrarySource) {
+      online("checkout", map("loanId", loanId), today, "Đã bàn giao sách.", false);
+      return;
+    }
     execute((library, r, day) -> library.checkout(r, loanId, day), role, today, "Đã bàn giao sách.", false);
   }
 
   public void returnBook(Library.Role role, String loanId, long today) {
+    if (repository instanceof FirebaseLibrarySource) {
+      online("return", map("loanId", loanId), today, "Đã nhận trả sách.", false);
+      return;
+    }
     execute((library, r, day) -> library.returnBook(r, loanId, day), role, today, "Đã nhận trả sách.", false);
   }
 
   public void renew(Library.Role role, String loanId, long today) {
+    if (repository instanceof FirebaseLibrarySource) {
+      online("renew", map("loanId", loanId), today, "Đã gia hạn phiếu.", false);
+      return;
+    }
     execute((library, r, day) -> library.renew(r, Library.READER_ID, loanId, day),
         role, today, "Đã gia hạn phiếu.", false);
   }
 
   public void cancel(Library.Role role, String loanId, long today) {
+    if (repository instanceof FirebaseLibrarySource) {
+      online("cancel", map("loanId", loanId), today, "Đã hủy yêu cầu.", false);
+      return;
+    }
     execute((library, r, day) -> library.cancel(r, Library.READER_ID, loanId, day),
         role, today, "Đã hủy yêu cầu.", false);
   }
 
   public void saveBook(Library.Role role, Library.Book book, long today) {
+    if (repository instanceof FirebaseLibrarySource) {
+      online("addBook", map("title", book.title, "author", book.author, "copies", book.copies,
+          "isbn", book.isbn, "category", book.category, "shelf", book.shelf,
+          "description", book.description), today, "Đã thêm đầu sách.", true);
+      return;
+    }
     execute((library, r, day) -> library.saveBook(r, book, day), role, today, "Đã lưu đầu sách.", true);
   }
 
@@ -191,6 +226,40 @@ public final class LibraryViewModel extends AndroidViewModel {
         this.error = error;
         publish();
         if (error != null || message != null) result.setValue(new Result(message, error, form));
+      });
+    });
+  }
+
+  private Map<String, Object> map(Object... pairs) {
+    Map<String, Object> result = new HashMap<>();
+    for (int i = 0; i < pairs.length; i += 2) result.put((String) pairs[i], pairs[i + 1]);
+    return result;
+  }
+
+  private void online(String command, Map<String, Object> values, long today, String message, boolean form) {
+    if (busy) return;
+    busy = true;
+    error = null;
+    publish();
+    executor.execute(() -> {
+      Exception failure = null;
+      Library updated = null;
+      try {
+        values.put("command", command);
+        values.put("requestId", UUID.randomUUID().toString());
+        ((FirebaseLibrarySource) repository).command(values);
+        updated = repository.read(today);
+      } catch (Exception exception) {
+        failure = exception;
+      }
+      Library next = updated;
+      Exception nextError = failure;
+      main.post(() -> {
+        busy = false;
+        if (next != null) library = next;
+        error = nextError;
+        publish();
+        result.setValue(new Result(nextError == null ? message : null, nextError, form));
       });
     });
   }

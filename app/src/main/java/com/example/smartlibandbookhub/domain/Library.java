@@ -32,6 +32,7 @@ public final class Library {
   public static final class Book {
     public String id, title, author, category, isbn, shelf, description;
     public int copies, color;
+    public int serverAvailable = -1;
     public boolean archived;
 
     public Book(
@@ -78,11 +79,13 @@ public final class Library {
   }
 
   public int available(String id) {
+    Book book = book(id);
+    if (book.serverAvailable >= 0) return book.serverAvailable;
     int used = 0;
     for (Loan l : loans)
       if (l.bookId.equals(id) && (l.status == Status.RESERVED || l.status == Status.BORROWED))
         used++;
-    return book(id).copies - used;
+    return book.copies - used;
   }
 
   public List<Book> search(String query, String category) {

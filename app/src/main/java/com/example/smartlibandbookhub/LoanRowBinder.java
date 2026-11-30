@@ -31,7 +31,7 @@ final class LoanRowBinder {
     long today = LibraryFormat.today();
     ((TextView) row.findViewById(R.id.loan_status)).setText(status(loan, today));
     ((TextView) row.findViewById(R.id.loan_title)).setText(book.title);
-    String reader = Library.READER_ID.equals(loan.readerId) ? "Độc giả demo" : loan.readerId;
+    String reader = Library.READER_ID.equals(loan.readerId) ? "Bạn" : loan.readerId;
     ((TextView) row.findViewById(R.id.loan_reader))
         .setText("Phiếu #" + loan.id.substring(0, Math.min(loan.id.length(), 8)) + ", " + reader);
     ((TextView) row.findViewById(R.id.loan_date))
