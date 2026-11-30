@@ -48,10 +48,7 @@ public final class FirebaseActivity extends AppCompatActivity {
           return i;
         });
     content = findViewById(R.id.firebase_content);
-    findViewById(R.id.firebase_back).setOnClickListener(v -> {
-      if (isTaskRoot()) startActivity(new android.content.Intent(this, MainActivity.class));
-      finish();
-    });
+    findViewById(R.id.firebase_back).setOnClickListener(v -> finish());
     if (FirebaseApp.getApps(this).isEmpty()) {
       label("Thư viện trực tuyến", 28);
       label("Chưa kết nối thư viện", 20);
@@ -110,10 +107,18 @@ public final class FirebaseActivity extends AppCompatActivity {
     label("Vai trò: " + roleLabel(state.role), 14);
     button("Làm mới dữ liệu", viewModel::refresh);
     label("Danh mục sách", 22);
+    if (state.role.equals("admin") || state.role.equals("librarian")) {
+      button("Thêm sách", this::addOnlineBook);
+    }
     if (state.books.isEmpty()) label("Thư viện chưa có sách. Quản trị cần nhập danh mục ban đầu.", 15);
     for (OnlineBook book : state.books) {
+      showCover(book.coverUrl);
       label(book.title + "\n" + LibraryFormat.displayText(book.author) + "\nVị trí: "
           + LibraryFormat.displayText(book.shelf) + "\nSố bản có sẵn: " + book.available, 16);
+      label("ISBN: " + LibraryFormat.displayText(book.isbn) + "\nThể loại: "
+          + LibraryFormat.displayText(book.category) + "\nSố trang: "
+          + (book.pageCount == null || book.pageCount == 0 ? "—" : book.pageCount)
+          + "\nTóm tắt: " + LibraryFormat.displayText(book.description), 14);
       if ("reader".equals(state.role)) {
         button("Chọn ngày nhận sách: " + book.title, () -> choosePickupDay(book.id));
       }
@@ -198,6 +203,45 @@ public final class FirebaseActivity extends AppCompatActivity {
     super.onSaveInstanceState(out);
   }
 
+  private void addOnlineBook() {
+    LinearLayout fields = new LinearLayout(this);
+    fields.setOrientation(LinearLayout.VERTICAL);
+    int padding = Math.round(24 * getResources().getDisplayMetrics().density);
+    fields.setPadding(padding, 0, padding, 0);
+    EditText title = new EditText(this);
+    title.setHint("Tên sách");
+    fields.addView(title);
+    EditText author = new EditText(this);
+    author.setHint("Tác giả");
+    fields.addView(author);
+    EditText copies = new EditText(this);
+    copies.setHint("Số bản");
+    copies.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+    fields.addView(copies);
+    androidx.appcompat.app.AlertDialog dialog = new MaterialAlertDialogBuilder(this)
+        .setTitle("Thêm sách").setView(fields)
+        .setNegativeButton("Hủy", null).setPositiveButton("Thêm", null).create();
+    dialog.setOnShowListener(ignored -> dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE)
+        .setOnClickListener(v -> {
+          String name = title.getText().toString().trim();
+          String writer = author.getText().toString().trim();
+          int count;
+          try { count = Integer.parseInt(copies.getText().toString()); }
+          catch (NumberFormatException e) { count = 0; }
+          if (name.isEmpty() || writer.isEmpty() || count < 1 || count > 999) {
+            message("Nhập tên sách, tác giả và số bản từ 1 đến 999.");
+            return;
+          }
+          Map<String, Object> data = new HashMap<>();
+          data.put("title", name);
+          data.put("author", writer);
+          data.put("copies", count);
+          dialog.dismiss();
+          viewModel.command("addBook", data);
+        }));
+    dialog.show();
+  }
+
   private void choosePickupDay(String bookId) {
     long dayMillis = 86400000L;
     long today = Math.floorDiv(System.currentTimeMillis() + 7 * 3600000L, dayMillis) * dayMillis;
@@ -235,6 +279,30 @@ public final class FirebaseActivity extends AppCompatActivity {
         .setNegativeButton("Hủy", null)
         .setPositiveButton("Xác nhận", (d, w) -> viewModel.command(command, data))
         .show();
+  }
+
+  private void showCover(String url) {
+    if (url == null || !url.startsWith("https://")) return;
+    android.widget.ImageView image = new android.widget.ImageView(this);
+    int width = Math.round(100 * getResources().getDisplayMetrics().density);
+    int height = Math.round(150 * getResources().getDisplayMetrics().density);
+    image.setContentDescription("Bìa sách");
+    image.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+    content.addView(image, new LinearLayout.LayoutParams(width, height));
+    new Thread(() -> {
+      try {
+        java.net.URL address = new java.net.URL(url);
+        java.net.HttpURLConnection connection = (java.net.HttpURLConnection) address.openConnection();
+        connection.setConnectTimeout(5000);
+        connection.setReadTimeout(5000);
+        try (java.io.InputStream stream = connection.getInputStream()) {
+          android.graphics.BitmapFactory.Options options = new android.graphics.BitmapFactory.Options();
+          options.inSampleSize = 4;
+          android.graphics.Bitmap bitmap = android.graphics.BitmapFactory.decodeStream(stream, null, options);
+          runOnUiThread(() -> { if (!isDestroyed() && image.isAttachedToWindow()) image.setImageBitmap(bitmap); });
+        } finally { connection.disconnect(); }
+      } catch (Exception ignored) { }
+    }).start();
   }
 
   private void message(String text) {

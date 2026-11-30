@@ -88,7 +88,28 @@ exports.adminUsers = onCall({region:'asia-southeast1',maxInstances:5},async requ
 
 async function mutate(user, data) {
   const command = data.command;
-  P.ensure(['reserve','checkout','renew','return','cancel','expire'].includes(command), 'Thao tác không hợp lệ.');
+  P.ensure(['reserve','checkout','renew','return','cancel','expire','addBook'].includes(command), 'Thao tác không hợp lệ.');
+  if (command === 'addBook') {
+    P.staff(user);
+    const requestId = id(data.requestId);
+    const title = typeof data.title === 'string' ? data.title.trim() : '';
+    const author = typeof data.author === 'string' ? data.author.trim() : '';
+    P.ensure(title.length > 0 && title.length <= 200 && author.length > 0 && author.length <= 200, 'Tên sách và tác giả phải hợp lệ.');
+    const copies = P.integer(data.copies, 1, 999, 'Số bản');
+    const text = value => typeof value === 'string' ? value.trim().slice(0, 300) : '';
+    const isbn = text(data.isbn), category = text(data.category), shelf = text(data.shelf);
+    const receipt = db.doc(`receipts/${key(user.uid, requestId)}`);
+    const bookRef = db.collection('books').doc();
+    return db.runTransaction(async tx => {
+      const cached = await tx.get(receipt);
+      if (cached.exists) { P.ensure(cached.data().command === command, 'Mã yêu cầu đã được dùng cho thao tác khác.'); return cached.data().result; }
+      const result = {bookId: bookRef.id};
+      tx.create(bookRef, {title, author, copies, available: copies, archived: false, shelf, category, isbn, createdAt: FieldValue.serverTimestamp()});
+      tx.create(receipt, {command, result, createdAt: FieldValue.serverTimestamp()});
+      tx.create(db.collection('audit').doc(), {actorId: user.uid, command, bookId: bookRef.id, at: FieldValue.serverTimestamp()});
+      return result;
+    });
+  }
   const requestId = id(data.requestId);
   const receipt = db.doc(`receipts/${key(user.uid, requestId)}`);
   const loanRef = command === 'reserve' ? db.collection('loans').doc() : db.doc(`loans/${id(data.loanId)}`);

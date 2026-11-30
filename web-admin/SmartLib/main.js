@@ -1,4 +1,5 @@
-﻿import { analyticsReady, auth, secondaryAuth } from "./firebase.js";
+﻿import { analyticsReady, auth, secondaryAuth, db } from "./firebase.js";
+import { collection, getDocs, limit, query as firestoreQuery } from "firebase/firestore";
 import { createUserWithEmailAndPassword, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "firebase/auth";
 import { getFunctions, httpsCallable } from "firebase/functions";
 
@@ -22,11 +23,21 @@ const notify = (message) => {
   window.toastTimer = setTimeout(() => { $("toast").style.display = "none"; }, 2800);
 };
 async function localAdminRequest(path, options = {}) {
+  if (!options.method && (path === "/admin/books" || path === "/admin/loans")) {
+    const name = path === "/admin/books" ? "books" : "loans";
+    const snapshot = await getDocs(firestoreQuery(collection(db, name), limit(500)));
+    return { [name]: snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) };
+  }
   const token = await auth.currentUser.getIdToken();
-  const response = await fetch(localAdminApi + path, {
-    ...options,
-    headers: {"Content-Type":"application/json", "Authorization":`Bearer ${token}`, ...(options.headers || {})}
-  });
+  let response;
+  try {
+    response = await fetch(localAdminApi + path, {
+      ...options,
+      headers: {"Content-Type":"application/json", "Authorization":`Bearer ${token}`, ...(options.headers || {})}
+    });
+  } catch (error) {
+    throw new Error('Không kết nối được API quản trị tại máy này (cổng 4174). Hãy khởi động local-admin-server và mở web tại http://localhost:5173.');
+  }
   const result = await response.json();
   if (!response.ok) throw new Error(result.error || "Local admin API request failed");
   return result;
@@ -78,7 +89,77 @@ async function openPage(page){
   }catch(error){$("content").innerHTML='<section class="card error-card"><h2>Không tải được dữ liệu</h2><p>'+escapeHtml(error.message)+'</p></section>';}
 }
 window.openPage=openPage;
-window.addBook=async()=>{const title=prompt("Tên sách");if(!title)return;const author=prompt("Tác giả")||"";const category=prompt("Thể loại")||"";const shelf=prompt("Vị trí kệ")||"";const copies=Number(prompt("Tổng số bản","1"));try{await localAdminRequest("/admin/books",{method:"POST",body:JSON.stringify({title,author,category,shelf,copies})});notify("Đã thêm sách vào Firebase.");openPage("books");}catch(error){notify(error.message);}};
+window.addBook = () => {
+  const dialog = document.createElement('dialog');
+  dialog.innerHTML = `<form id="bookForm"><h2>Thêm sách</h2>
+    <label>Tìm theo tên sách hoặc ISBN<input id="bookQuery" placeholder="Nhập tên sách hoặc ISBN"></label>
+    <button type="button" id="bookSearch">Tìm thông tin sách</button>
+    <p id="bookSearchStatus" role="status"></p><div id="bookResults"></div>
+    <label>Tên sách<input name="title" required maxlength="200"></label>
+    <label>Tác giả<input name="author" required maxlength="200"></label>
+    <label>ISBN<input name="isbn"></label><label>Thể loại<input name="category"></label>
+    <label>Ảnh bìa (URL)<input name="coverUrl" type="url"></label><label>Số trang<input name="pageCount" type="number" min="0"></label><label>Tóm tắt<textarea name="description"></textarea></label>
+    <label>Vị trí kệ<input name="shelf"></label><label>Số bản<input name="copies" type="number" min="1" max="999" value="1" required></label>
+    <div class="actions"><button type="button" id="bookCancel">Hủy</button><button class="primary" type="submit">Thêm sách</button></div></form>`;
+  document.body.append(dialog);
+  const form = dialog.querySelector('#bookForm');
+  const status = dialog.querySelector('#bookSearchStatus');
+  const results = dialog.querySelector('#bookResults');
+  dialog.querySelector('#bookCancel').onclick = () => dialog.close();
+  dialog.addEventListener('close', () => dialog.remove());
+  dialog.querySelector('#bookSearch').onclick = async () => {
+    const term = dialog.querySelector('#bookQuery').value.trim();
+    if (!term) { status.textContent = 'Nhập tên sách hoặc ISBN.'; return; }
+    status.textContent = 'Đang tìm thông tin sách…'; results.replaceChildren();
+    try {
+      let data;
+      try {
+        const response = await fetch('https://www.googleapis.com/books/v1/volumes?q=' + encodeURIComponent(term) + '&maxResults=10');
+        if (!response.ok) throw new Error('Google Books unavailable');
+        data = await response.json();
+      } catch (error) {
+        const response = await fetch('https://openlibrary.org/search.json?q=' + encodeURIComponent(term) + '&limit=10');
+        if (!response.ok) throw new Error('Open Library unavailable');
+        const fallback = await response.json();
+        data = {items: (fallback.docs || []).map(book => ({volumeInfo: {
+          title: book.title, authors: book.author_name, categories: (book.subject || []).slice(0, 2), pageCount: book.number_of_pages_median, imageLinks: {thumbnail: book.cover_i ? 'https://covers.openlibrary.org/b/id/' + book.cover_i + '-M.jpg' : ''}, workKey: book.key,
+          industryIdentifiers: (book.isbn || []).map(identifier => ({type: identifier.length === 13 ? 'ISBN_13' : 'ISBN_10', identifier}))
+        }}))};
+      }
+      status.textContent = data.items?.length ? 'Chọn sách để điền thông tin:' : 'Không tìm thấy sách. Bạn có thể nhập thủ công.';
+      for (const item of data.items || []) {
+        const info = item.volumeInfo || {};
+        const button = document.createElement('button'); button.type = 'button';
+        button.textContent = (info.title || 'Không có tên') + ' — ' + (info.authors || []).join(', ');
+        button.onclick = async () => {
+          form.elements.title.value = info.title || '';
+          form.elements.author.value = (info.authors || []).join(', ');
+          form.elements.isbn.value = (info.industryIdentifiers || []).find(x => x.type === 'ISBN_13')?.identifier || (info.industryIdentifiers || [])[0]?.identifier || '';
+          form.elements.category.value = (info.categories || []).join(', ');
+          form.elements.coverUrl.value = (info.imageLinks?.thumbnail || '').replace(/^http:/, 'https:');
+          form.elements.pageCount.value = info.pageCount || '';
+          form.elements.description.value = info.description || '';
+          if (info.workKey && /^\/works\/OL\d+W$/.test(info.workKey)) {
+            try {
+              const work = await fetch('https://openlibrary.org' + info.workKey + '.json');
+              if (work.ok) { const details = await work.json(); form.elements.description.value = typeof details.description === 'string' ? details.description : details.description?.value || ''; }
+            } catch (error) { /* Metadata can be entered manually. */ }
+          }
+          results.replaceChildren(); status.textContent = 'Đã điền thông tin. Kiểm tra và bổ sung vị trí, số bản.';
+        };
+        results.append(button);
+      }
+    } catch (error) { status.textContent = 'Không tải được metadata. Kiểm tra mạng hoặc nhập thủ công.'; }
+  };
+  form.onsubmit = async event => {
+    event.preventDefault();
+    const data = Object.fromEntries(new FormData(form)); data.copies = Number(data.copies);
+    const submit = form.querySelector('[type=submit]'); submit.disabled = true;
+    try { await localAdminRequest('/admin/books', {method:'POST', body:JSON.stringify(data)}); dialog.close(); notify('Đã thêm sách vào Firebase.'); await openPage('books'); }
+    catch (error) { status.textContent = error.message; submit.disabled = false; }
+  };
+  dialog.showModal();
+};
 window.returnLoan=async id=>{if(!confirm("Xác nhận đã nhận lại sách?"))return;try{await localAdminRequest("/admin/loans/return",{method:"POST",body:JSON.stringify({loanId:id})});notify("Đã ghi nhận trả sách và cập nhật tồn kho.");openPage("loans");}catch(error){notify(error.message);}};
 function renderUsers() {
   const filtered = allUsers.filter((user) =>

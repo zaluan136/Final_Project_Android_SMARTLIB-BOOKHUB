@@ -66,8 +66,14 @@ public final class FirebaseRepository implements FirebaseDataSource {
           checkTask(task);
           List<OnlineBook> books = new ArrayList<>();
           for (DocumentSnapshot book : task.getResult().getDocuments()) {
-            books.add(new OnlineBook(book.getId(), book.getString("title"),
-                book.getString("author"), book.getString("shelf"), book.getLong("available")));
+            OnlineBook item = new OnlineBook(book.getId(), book.getString("title"),
+                book.getString("author"), book.getString("shelf"), book.getLong("available"));
+            item.isbn = book.getString("isbn");
+            item.category = book.getString("category");
+            item.coverUrl = book.getString("coverUrl");
+            item.description = book.getString("description");
+            item.pageCount = book.getLong("pageCount");
+            books.add(item);
           }
           return books;
         });

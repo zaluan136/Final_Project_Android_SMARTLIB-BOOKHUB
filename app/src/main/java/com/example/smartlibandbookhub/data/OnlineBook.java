@@ -6,6 +6,8 @@ public final class OnlineBook {
   public final String author;
   public final String shelf;
   public final Long available;
+  public String isbn, category, coverUrl, description;
+  public Long pageCount;
 
   public OnlineBook(String id, String title, String author, String shelf, Long available) {
     this.id = id;

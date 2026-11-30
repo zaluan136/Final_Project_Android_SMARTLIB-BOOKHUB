@@ -10,12 +10,14 @@ initializeApp({credential:applicationDefault(),projectId});
 const auth = getAuth();
 const db = getFirestore();
 const port = Number(process.env.LOCAL_ADMIN_PORT || 4174);
-const allowedOrigin = 'http://localhost:5173';
+const allowedOrigins = new Set(['http://localhost:5173', 'http://127.0.0.1:5173']);
 
-function send(response,status,body){response.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Access-Control-Allow-Origin':allowedOrigin,'Access-Control-Allow-Headers':'Authorization, Content-Type','Access-Control-Allow-Methods':'GET, POST, OPTIONS','Vary':'Origin'});response.end(JSON.stringify(body));}
+function send(response,status,body){const headers={'Content-Type':'application/json; charset=utf-8','Access-Control-Allow-Headers':'Authorization, Content-Type','Access-Control-Allow-Methods':'GET, POST, OPTIONS','Vary':'Origin'};if(response.allowedOrigin)headers['Access-Control-Allow-Origin']=response.allowedOrigin;response.writeHead(status,headers);response.end(JSON.stringify(body));}
 async function handler(request,response){
+  const origin = request.headers.origin;
+  if(origin && !allowedOrigins.has(origin)){send(response,403,{error:'Origin not allowed'});return;}
+  response.allowedOrigin = origin;
   if(request.method==='OPTIONS'){send(response,204,{});return;}
-  if(request.headers.origin && request.headers.origin!==allowedOrigin){send(response,403,{error:'Origin not allowed'});return;}
   const bearer=(request.headers.authorization||'').match(/^Bearer (.+)$/);
   if(!bearer){send(response,401,{error:'Sign in required'});return;}
   let actor;
@@ -27,7 +29,7 @@ async function handler(request,response){
   if(request.method==='POST'&&request.url==='/admin/books'){
     let raw='';for await(const chunk of request)raw+=chunk;
     try{const data=JSON.parse(raw);const title=String(data.title||'').trim(),author=String(data.author||'').trim();const copies=Number(data.copies);if(!title||!author||!Number.isInteger(copies)||copies<1)throw new Error('Tiêu đề, tác giả và số bản hợp lệ là bắt buộc.');
-      const book={title,author,isbn:String(data.isbn||''),category:String(data.category||''),shelf:String(data.shelf||''),copies,available:Number.isInteger(data.available)?data.available:copies,archived:data.archived===true};
+      const book={title,author,isbn:String(data.isbn||''),category:String(data.category||''),shelf:String(data.shelf||''),coverUrl:String(data.coverUrl||''),pageCount:Number(data.pageCount)||0,description:String(data.description||''),copies,available:Number.isInteger(data.available)?data.available:copies,archived:data.archived===true};
       if(book.available<0||book.available>copies)throw new Error('Số bản có sẵn không hợp lệ.');
       if(data.id)await db.collection('books').doc(String(data.id)).set(book,{merge:true});else await db.collection('books').add(book);
       send(response,200,{success:true});
