@@ -208,38 +208,70 @@ public final class FirebaseActivity extends AppCompatActivity {
     fields.setOrientation(LinearLayout.VERTICAL);
     int padding = Math.round(24 * getResources().getDisplayMetrics().density);
     fields.setPadding(padding, 0, padding, 0);
-    EditText title = new EditText(this);
-    title.setHint("Tên sách");
-    fields.addView(title);
-    EditText author = new EditText(this);
-    author.setHint("Tác giả");
-    fields.addView(author);
-    EditText copies = new EditText(this);
-    copies.setHint("Số bản");
+    EditText title = bookField(fields, "Tên sách");
+    EditText author = bookField(fields, "Tác giả");
+    EditText copies = bookField(fields, "Số bản");
     copies.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
-    fields.addView(copies);
+    EditText isbn = bookField(fields, "ISBN");
+    EditText category = bookField(fields, "Thể loại");
+    EditText shelf = bookField(fields, "Vị trí kệ");
+    EditText coverUrl = bookField(fields, "URL ảnh bìa (https://)");
+    coverUrl.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+        | android.text.InputType.TYPE_TEXT_VARIATION_URI);
+    EditText pageCount = bookField(fields, "Số trang");
+    pageCount.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+    EditText description = bookField(fields, "Mô tả");
+    description.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+        | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+    description.setMinLines(3);
+    description.setGravity(android.view.Gravity.TOP | android.view.Gravity.START);
+
+    android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+    scroll.setFillViewport(true);
+    scroll.addView(fields);
     androidx.appcompat.app.AlertDialog dialog = new MaterialAlertDialogBuilder(this)
-        .setTitle("Thêm sách").setView(fields)
+        .setTitle("Thêm sách").setView(scroll)
         .setNegativeButton("Hủy", null).setPositiveButton("Thêm", null).create();
     dialog.setOnShowListener(ignored -> dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE)
         .setOnClickListener(v -> {
           String name = title.getText().toString().trim();
           String writer = author.getText().toString().trim();
           int count;
+          int pages;
           try { count = Integer.parseInt(copies.getText().toString()); }
           catch (NumberFormatException e) { count = 0; }
-          if (name.isEmpty() || writer.isEmpty() || count < 1 || count > 999) {
-            message("Nhập tên sách, tác giả và số bản từ 1 đến 999.");
+          try { pages = pageCount.getText().toString().trim().isEmpty()
+              ? 0 : Integer.parseInt(pageCount.getText().toString().trim()); }
+          catch (NumberFormatException e) { pages = -1; }
+          String cover = coverUrl.getText().toString().trim();
+          if (name.isEmpty() || writer.isEmpty() || count < 1 || count > 999
+              || pages < 0 || pages > 100000
+              || (!cover.isEmpty() && !android.util.Patterns.WEB_URL.matcher(cover).matches())
+              || (!cover.isEmpty() && !cover.startsWith("https://"))) {
+            message("Kiểm tra tên sách, tác giả, số bản, số trang và URL bìa https.");
             return;
           }
           Map<String, Object> data = new HashMap<>();
           data.put("title", name);
           data.put("author", writer);
           data.put("copies", count);
+          data.put("isbn", isbn.getText().toString().trim());
+          data.put("category", category.getText().toString().trim());
+          data.put("shelf", shelf.getText().toString().trim());
+          data.put("coverUrl", cover);
+          data.put("pageCount", pages);
+          data.put("description", description.getText().toString().trim());
           dialog.dismiss();
           viewModel.command("addBook", data);
         }));
     dialog.show();
+  }
+
+  private EditText bookField(LinearLayout fields, String hint) {
+    EditText input = new EditText(this);
+    input.setHint(hint);
+    fields.addView(input);
+    return input;
   }
 
   private void choosePickupDay(String bookId) {
@@ -250,7 +282,7 @@ public final class FirebaseActivity extends AppCompatActivity {
         .setStart(today)
         .setEnd(lastDay)
         .setValidator(CompositeDateValidator.allOf(java.util.Arrays.asList(
-            DateValidatorPointForward.from(today), DateValidatorPointBackward.before(lastDay))))
+            DateValidatorPointForward.from(today), DateValidatorPointBackward.before(lastDay + dayMillis))))
         .build();
     MaterialDatePicker<Long> picker = MaterialDatePicker.Builder.datePicker()
         .setTitleText("Chọn ngày đến nhận sách")

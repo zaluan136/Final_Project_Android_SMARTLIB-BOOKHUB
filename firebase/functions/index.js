@@ -98,13 +98,24 @@ async function mutate(user, data) {
     const copies = P.integer(data.copies, 1, 999, 'Số bản');
     const text = value => typeof value === 'string' ? value.trim().slice(0, 300) : '';
     const isbn = text(data.isbn), category = text(data.category), shelf = text(data.shelf);
+    const description = typeof data.description === 'string' ? data.description.trim().slice(0, 4000) : '';
+    const coverUrl = typeof data.coverUrl === 'string' ? data.coverUrl.trim() : '';
+    P.ensure(coverUrl.length <= 2048, 'Đường dẫn ảnh bìa quá dài.');
+    if (coverUrl) {
+      let parsedCover;
+      try { parsedCover = new URL(coverUrl); }
+      catch (_) { throw new P.PolicyError('Đường dẫn ảnh bìa không hợp lệ.'); }
+      P.ensure(parsedCover.protocol === 'https:' && parsedCover.hostname && !parsedCover.username && !parsedCover.password,
+          'Ảnh bìa phải dùng đường dẫn HTTPS hợp lệ.');
+    }
+    const pageCount = P.integer(data.pageCount === undefined ? 0 : data.pageCount, 0, 100000, 'Số trang');
     const receipt = db.doc(`receipts/${key(user.uid, requestId)}`);
     const bookRef = db.collection('books').doc();
     return db.runTransaction(async tx => {
       const cached = await tx.get(receipt);
       if (cached.exists) { P.ensure(cached.data().command === command, 'Mã yêu cầu đã được dùng cho thao tác khác.'); return cached.data().result; }
       const result = {bookId: bookRef.id};
-      tx.create(bookRef, {title, author, copies, available: copies, archived: false, shelf, category, isbn, createdAt: FieldValue.serverTimestamp()});
+      tx.create(bookRef, {title, author, copies, available: copies, archived: false, shelf, category, isbn, coverUrl, pageCount, description, createdAt: FieldValue.serverTimestamp()});
       tx.create(receipt, {command, result, createdAt: FieldValue.serverTimestamp()});
       tx.create(db.collection('audit').doc(), {actorId: user.uid, command, bookId: bookRef.id, at: FieldValue.serverTimestamp()});
       return result;
