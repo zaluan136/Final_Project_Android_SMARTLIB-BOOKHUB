@@ -1,18 +1,34 @@
-﻿import { analyticsReady, auth, secondaryAuth, db } from "./firebase.js";
-import { collection, getDocs, limit, query as firestoreQuery } from "firebase/firestore";
-import { createUserWithEmailAndPassword, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "firebase/auth";
-import { getFunctions, httpsCallable } from "firebase/functions";
+﻿import { analyticsReady, auth, secondaryAuth } from "./firebase.js";
+import { createUserWithEmailAndPassword, onAuthStateChanged, sendEmailVerification, signInWithEmailAndPassword, signOut } from "firebase/auth";
 
 void analyticsReady;
-const localAdminApi = "http://127.0.0.1:4174";
-const initialAdminUid = "LEwIwniRIhcl8XzzvZnkwn55uVu1";
-const bootstrapInitialAdmin = httpsCallable(getFunctions(auth.app, "asia-southeast1"), "bootstrapInitialAdmin");
+const initialAdminUid = "edm47evBHnWIO4BgcU5sjrNL0323";
+const localCall = name => async (data = {}) => {
+  const token = await auth.currentUser.getIdToken();
+  let response;
+  try {
+    response = await fetch("http://127.0.0.1:4174/" + name, {
+      method:"POST", headers:{"Content-Type":"application/json",Authorization:"Bearer " + token},
+      body:JSON.stringify(data)
+    });
+  } catch (_) {
+    throw new Error("Không kết nối được backend local. Hãy chạy backend ở cổng 4174.");
+  }
+  const payload = await response.json();
+  if (!response.ok) throw new Error(payload.error || "Lỗi backend.");
+  return {data:payload.result};
+};
+const bootstrapInitialAdmin = localCall("bootstrapInitialAdmin");
+const adminUsersCall = localCall("adminUsers");
+const adminLibraryCall = localCall("adminLibrary");
 const $ = (id) => document.getElementById(id);
 const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
 }[char]));
 let allUsers = [];
+let allBooks = [];
 let currentUser = null;
+let currentRole = "";
 let query = "";
 
 const roleLabel = (role) => ({admin:"Quản trị viên", librarian:"Thủ thư", reader:"Độc giả"}[role] || role);
@@ -23,56 +39,73 @@ const notify = (message) => {
   window.toastTimer = setTimeout(() => { $("toast").style.display = "none"; }, 2800);
 };
 async function localAdminRequest(path, options = {}) {
-  if (!options.method && (path === "/admin/books" || path === "/admin/loans")) {
-    const name = path === "/admin/books" ? "books" : "loans";
-    const snapshot = await getDocs(firestoreQuery(collection(db, name), limit(500)));
-    return { [name]: snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) };
-  }
-  const token = await auth.currentUser.getIdToken();
+  const method = options.method || "GET";
+  const body = options.body ? JSON.parse(options.body) : {};
   let response;
-  try {
-    response = await fetch(localAdminApi + path, {
-      ...options,
-      headers: {"Content-Type":"application/json", "Authorization":`Bearer ${token}`, ...(options.headers || {})}
-    });
-  } catch (error) {
-    throw new Error('Không kết nối được API quản trị tại máy này (cổng 4174). Hãy khởi động local-admin-server và mở web tại http://localhost:5173.');
+  if (path === "/admin/books" && method === "GET") {
+    response = await adminLibraryCall({action:"listBooks"});
+  } else if (path === "/admin/books" && method === "POST") {
+    response = await adminLibraryCall({action:"saveBook",id:body.id,book:body,requestId:body.requestId || crypto.randomUUID()});
+  } else if (path === "/admin/books/archive" && method === "POST") {
+    response = await adminLibraryCall({action:"archiveBook",id:body.id,archived:body.archived});
+  } else if (path === "/admin/loans" && method === "GET") {
+    response = await adminLibraryCall({action:"listLoans"});
+  } else if (path === "/admin/loans/return" && method === "POST") {
+    response = await adminLibraryCall({action:"returnLoan",loanId:body.loanId,requestId:crypto.randomUUID()});
+  } else if (path === "/admin/loans/checkout" && method === "POST") {
+    response = await adminLibraryCall({action:"checkoutLoan",loanId:body.loanId,requestId:crypto.randomUUID()});
+  } else if (path === "/admin/settings" && method === "GET") {
+    response = await adminLibraryCall({action:"getSettings"});
+  } else if (path === "/admin/settings" && method === "POST") {
+    response = await adminLibraryCall({action:"saveSettings",settings:body});
+  } else if (path.startsWith("/admin/users") && method === "GET") {
+    const pageToken = new URLSearchParams(path.split("?")[1] || "").get("pageToken");
+    response = await adminUsersCall({action:"list",pageToken:pageToken || undefined});
+  } else if (path === "/admin/users/role" && method === "POST") {
+    response = await adminUsersCall({action:"setRole",uid:body.uid,role:body.role});
+  } else if (path === "/admin/users/disabled" && method === "POST") {
+    response = await adminUsersCall({action:"setDisabled",uid:body.uid,disabled:body.disabled});
+  } else {
+    throw new Error("Thao tác quản trị không được hỗ trợ.");
   }
-  const result = await response.json();
-  if (!response.ok) throw new Error(result.error || "Local admin API request failed");
-  return result;
+  return response.data;
 }
 const callableError = (error) => error.message || "Có lỗi xảy ra. Vui lòng thử lại.";
 
-let currentPage = "users";
+let currentPage = "overview";
 function setupNav(){
-  const items=[["overview","⌂","Tổng quan"],["books","▤","Quản lý sách"],["loans","⇄","Mượn và trả"],["users","♙","Tài khoản"]];
+  const items=[["overview","⌂","Tổng quan"],["books","▤","Quản lý sách"],["loans","⇄","Mượn và trả"]];
+  if (currentRole === "admin") items.push(["users","♙","Tài khoản"],["settings","⚙","Quy định"]);
   $("nav").innerHTML=items.map(item=>'<button class="'+(currentPage===item[0]?'active':'')+'" data-page="'+item[0]+'" title="'+item[2]+'" aria-label="'+item[2]+'"><i>'+item[1]+'</i><span>'+item[2]+'</span></button>').join("");
   $("nav").querySelectorAll("[data-page]").forEach(button=>button.onclick=()=>openPage(button.dataset.page));
 }
 async function openPage(page){
+  if (["users","settings"].includes(page) && currentRole !== "admin") page = "books";
   currentPage=page;setupNav();
   $("search").hidden = page !== "users";
-  $("title").textContent=({overview:"Tổng quan",books:"Quản lý sách",loans:"Mượn và trả",users:"Quản lý tài khoản"})[page];
+  $("title").textContent=({overview:"Tổng quan",books:"Quản lý sách",loans:"Mượn và trả",users:"Quản lý tài khoản",settings:"Quy định thư viện"})[page];
   if(page==="users")return loadUsers();
+  if(page==="settings")return loadSettings();
   if(page==="books"||page==="loans"){
     $("content").innerHTML='<section class="card loading">Đang tải dữ liệu thư viện…</section>';
     try{
       const path=page==="books"?"/admin/books":"/admin/loans";
       const result=await localAdminRequest(path);
       const items=page==="books"?result.books:result.loans;
-      const headers=page==="books"?["Tên sách","Tác giả","Thể loại","Kệ","Có sẵn / Tổng"]:["Sách","Người mượn","Ngày tạo","Hạn trả","Trạng thái"];
+      const headers=page==="books"?["Tên sách","Tác giả","Thể loại","Kệ","Có sẵn / Tổng","Trạng thái","Thao tác"]:["Sách","Người mượn","Ngày tạo","Ngày nhận","Hạn trả","Trạng thái"];
       let rows;
       if(page==="books"){
-        rows=items.filter(x=>!x.archived).map(x=>'<tr><td>'+escapeHtml(x.title)+'</td><td>'+escapeHtml(x.author)+'</td><td>'+escapeHtml(x.category||"—")+'</td><td>'+escapeHtml(x.shelf||"—")+'</td><td>'+x.available+' / '+x.copies+'</td></tr>').join("");
+        allBooks = items;
+        rows=items.map(x=>'<tr class="'+(x.archived?'archived-row':'')+'"><td>'+escapeHtml(x.title)+'</td><td>'+escapeHtml(x.author)+'</td><td>'+escapeHtml(x.category||"—")+'</td><td>'+escapeHtml(x.shelf||"—")+'</td><td>'+x.available+' / '+x.copies+'</td><td><span class="pill '+(x.archived?'warn':'')+'">'+(x.archived?'Đã lưu trữ':'Đang sử dụng')+'</span></td><td><button onclick="editBook(\''+escapeHtml(x.id)+'\')">Sửa</button> <button onclick="archiveBook(\''+escapeHtml(x.id)+'\','+(!x.archived)+')">'+(x.archived?'Khôi phục':'Lưu trữ')+'</button></td></tr>').join("");
       }else{
         const today=Math.floor((Date.now()+7*3600000)/86400000);
         rows=items.map(x=>{
+          const pickup=x.pickupDay?new Date(x.pickupDay*86400000-7*3600000).toLocaleDateString("vi-VN"):"—";
           const due=x.dueDay?new Date(x.dueDay*86400000-7*3600000).toLocaleDateString("vi-VN"):"—";
-          const created=x.createdAt?.seconds?new Date(x.createdAt.seconds*1000).toLocaleDateString("vi-VN"):"—";
+          const created=x.createdAtMillis?new Date(x.createdAtMillis).toLocaleDateString("vi-VN"):"—";
           const late=x.status==="BORROWED"&&x.dueDay<today;
-          const action=x.status==="BORROWED"?'<button onclick="returnLoan(\''+escapeHtml(x.id)+'\')">Ghi nhận trả</button>':"—";
-          return '<tr><td>'+escapeHtml(x.title||"—")+'</td><td>'+escapeHtml(x.readerName||x.readerId||"—")+'<small class="table-sub">'+escapeHtml(x.readerEmail||"")+'</small></td><td>'+created+'</td><td>'+due+'</td><td><span class="pill '+(late?"warn":"")+'">'+(late?"Quá hạn":escapeHtml(x.status||"—"))+'</span></td><td>'+action+'</td></tr>';
+          const action=x.status==="BORROWED"?'<button onclick="returnLoan(\''+escapeHtml(x.id)+'\')">Ghi nhận trả</button>':x.status==="RESERVED"&&x.pickupDay===today?'<button onclick="checkoutLoan(\''+escapeHtml(x.id)+'\')">Bàn giao sách</button>':x.status==="RESERVED"?"Chờ ngày hẹn":"—";
+          return '<tr><td>'+escapeHtml(x.title||"—")+'</td><td>'+escapeHtml(x.readerName||x.readerId||"—")+'<small class="table-sub">'+escapeHtml(x.readerEmail||"")+'</small></td><td>'+created+'</td><td>'+pickup+'</td><td>'+due+'</td><td><span class="pill '+(late?"warn":"")+'">'+(late?"Quá hạn":escapeHtml(x.status||"—"))+'</span></td><td>'+action+'</td></tr>';
         }).join("");
       }
       $("content").innerHTML='<section class="card"><div class="toolbar"><h2>'+ (page==="books"?"Danh mục sách":"Phiếu mượn và trả")+'</h2>'+(page==="books"?'<button class="primary" onclick="addBook()">＋ Thêm sách</button>':'')+'<button id="refreshData">↻ Làm mới</button></div><div class="scroll"><table><thead><tr>'+headers.map(x=>'<th>'+x+'</th>').join("")+(page==="loans"?"<th>Thao tác</th>":"")+'</tr></thead><tbody>'+(rows||'<tr><td colspan="7" class="empty">Chưa có dữ liệu</td></tr>')+'</tbody></table></div></section>';
@@ -81,17 +114,78 @@ async function openPage(page){
     return;
   }
   try{
-    const [bookResult,loanResult,users]=await Promise.all([localAdminRequest("/admin/books"),localAdminRequest("/admin/loans"),fetchUsers()]);
+    const [bookResult,loanResult,users]=await Promise.all([
+      localAdminRequest("/admin/books"),localAdminRequest("/admin/loans"),
+      currentRole === "admin" ? fetchUsers() : Promise.resolve([])
+    ]);
     allUsers=users;
     const borrowed=loanResult.loans.filter(x=>x.status==="BORROWED").length;
     const overdue=loanResult.loans.filter(x=>x.status==="BORROWED"&&x.dueDay<Math.floor((Date.now()+7*3600000)/86400000)).length;
-    $("content").innerHTML='<section class="hero"><small>SMARTLIB · LIBRARY OPERATIONS</small><h2>Trung tâm quản lý thư viện</h2><p>Theo dõi sách, người mượn, hạn trả và tài khoản.</p></section><div class="stats"><button class="card stat nav-stat" onclick="openPage(\'books\')"><span class="symbol">▤</span><strong>'+bookResult.books.filter(x=>!x.archived).length+'</strong>Đầu sách (tối đa 500)</button><button class="card stat nav-stat" onclick="openPage(\'loans\')"><span class="symbol">⇄</span><strong>'+borrowed+'</strong>Đang mượn (tối đa 500 phiếu)</button><button class="card stat nav-stat" onclick="openPage(\'loans\')"><span class="symbol">◷</span><strong>'+overdue+'</strong>Quá hạn (tối đa 500 phiếu)</button><button class="card stat nav-stat" onclick="openPage(\'users\')"><span class="symbol">♙</span><strong>'+allUsers.length+'</strong>Tài khoản</button></div><section class="card"><h2>Chức năng quản trị</h2><div class="toolbar"><button onclick="openPage(\'books\')">Quản lý sách</button><button onclick="openPage(\'loans\')">Theo dõi mượn và trả</button><button onclick="openPage(\'users\')">Quản lý tài khoản và role</button></div></section>';
+    const accountCard=currentRole==="admin"?'<button class="card stat nav-stat" onclick="openPage(\'users\')"><span class="symbol">♙</span><strong>'+allUsers.length+'</strong>Tài khoản</button>':"";
+    const accountAction=currentRole==="admin"?'<button onclick="openPage(\'users\')">Quản lý tài khoản và vai trò</button>':"";
+    $("content").innerHTML='<section class="hero"><small>SMARTLIB · LIBRARY OPERATIONS</small><h2>Trung tâm quản lý thư viện</h2><p>Theo dõi sách, người mượn và hạn trả.</p></section><div class="stats"><button class="card stat nav-stat" onclick="openPage(\'books\')"><span class="symbol">▤</span><strong>'+bookResult.books.filter(x=>!x.archived).length+'</strong>Đầu sách (tối đa 500)</button><button class="card stat nav-stat" onclick="openPage(\'loans\')"><span class="symbol">⇄</span><strong>'+borrowed+'</strong>Đang mượn (tối đa 500 phiếu)</button><button class="card stat nav-stat" onclick="openPage(\'loans\')"><span class="symbol">◷</span><strong>'+overdue+'</strong>Quá hạn (tối đa 500 phiếu)</button>'+accountCard+'</div><section class="card"><h2>Chức năng thư viện</h2><div class="toolbar"><button onclick="openPage(\'books\')">Quản lý sách</button><button onclick="openPage(\'loans\')">Theo dõi mượn và trả</button>'+accountAction+'</div></section>';
   }catch(error){$("content").innerHTML='<section class="card error-card"><h2>Không tải được dữ liệu</h2><p>'+escapeHtml(error.message)+'</p></section>';}
 }
+async function loadSettings() {
+  $("content").innerHTML = '<section class="card loading">Đang tải quy định thư viện…</section>';
+  try {
+    const result = await localAdminRequest("/admin/settings");
+    const settings = result.settings;
+    $("content").innerHTML = `<section class="card">
+      <h2>Quy định mượn sách</h2>
+      <p class="muted">Các thay đổi áp dụng cho những yêu cầu mới trên app và web.</p>
+      <form id="settingsForm">
+        <label>Số phiếu mượn tối đa<input name="maxLoans" type="number" min="1" max="20" required></label>
+        <label>Số ngày mượn<input name="loanDays" type="number" min="1" max="90" required></label>
+        <label>Số ngày gia hạn<input name="renewalDays" type="number" min="1" max="30" required></label>
+        <label>Số lần gia hạn tối đa<input name="maxRenewals" type="number" min="0" max="5" required></label>
+        <label>Phí quá hạn mỗi ngày (VND)<input name="dailyFine" type="number" min="0" max="100000" step="1000" required></label>
+        <div class="actions"><button class="primary" type="submit">Lưu quy định</button></div>
+      </form>
+    </section>`;
+    const form = $("settingsForm");
+    for (const key of ["maxLoans","loanDays","renewalDays","maxRenewals","dailyFine"]) {
+      form.elements[key].value = settings[key];
+    }
+    form.onsubmit = async event => {
+      event.preventDefault();
+      const button = form.querySelector('[type="submit"]');
+      button.disabled = true;
+      const values = Object.fromEntries(new FormData(form));
+      for (const key of Object.keys(values)) values[key] = Number(values[key]);
+      try {
+        await localAdminRequest("/admin/settings",{method:"POST",body:JSON.stringify(values)});
+        notify("Đã lưu quy định thư viện.");
+      } catch (error) {
+        notify(callableError(error));
+      } finally {
+        button.disabled = false;
+      }
+    };
+  } catch (error) {
+    $("content").innerHTML = `<section class="card error-card"><h2>Không tải được quy định</h2><p>${escapeHtml(error.message)}</p><button onclick="loadSettings()">Thử lại</button></section>`;
+  }
+}
+window.loadSettings = loadSettings;
 window.openPage=openPage;
-window.addBook = () => {
+window.addBook = () => openBookDialog();
+window.editBook = id => {
+  const book = allBooks.find(item => item.id === id);
+  if (book) openBookDialog(book);
+};
+window.archiveBook = async (id, archived) => {
+  const book = allBooks.find(item => item.id === id);
+  if (!book || !confirm((archived ? "Lưu trữ" : "Khôi phục") + " sách " + book.title + "?")) return;
+  try {
+    await localAdminRequest("/admin/books/archive",{method:"POST",body:JSON.stringify({id,archived})});
+    notify(archived ? "Đã lưu trữ sách." : "Đã khôi phục sách.");
+    await openPage("books");
+  } catch (error) { notify(callableError(error)); }
+};
+function openBookDialog(book = null) {
+  const requestId = crypto.randomUUID();
   const dialog = document.createElement('dialog');
-  dialog.innerHTML = `<form id="bookForm"><h2>Thêm sách</h2>
+  dialog.innerHTML = `<form id="bookForm"><h2>${book ? "Chỉnh sửa sách" : "Thêm sách"}</h2>
     <label>Tìm theo tên sách hoặc ISBN<input id="bookQuery" placeholder="Nhập tên sách hoặc ISBN"></label>
     <button type="button" id="bookSearch">Tìm thông tin sách</button>
     <p id="bookSearchStatus" role="status"></p><div id="bookResults"></div>
@@ -100,10 +194,17 @@ window.addBook = () => {
     <label>ISBN<input name="isbn"></label><label>Thể loại<input name="category"></label>
     <label>Ảnh bìa (URL)<input name="coverUrl" type="url"></label><label>Số trang<input name="pageCount" type="number" min="0"></label><label>Tóm tắt<textarea name="description"></textarea></label>
     <label>Vị trí kệ<input name="shelf"></label><label>Số bản<input name="copies" type="number" min="1" max="999" value="1" required></label>
-    <div class="actions"><button type="button" id="bookCancel">Hủy</button><button class="primary" type="submit">Thêm sách</button></div></form>`;
+    <div class="actions"><button type="button" id="bookCancel">Hủy</button><button class="primary" type="submit">${book ? "Lưu thay đổi" : "Thêm sách"}</button></div></form>`;
   document.body.append(dialog);
   const form = dialog.querySelector('#bookForm');
   const status = dialog.querySelector('#bookSearchStatus');
+  if (book) {
+    for (const field of ["title","author","isbn","category","coverUrl","pageCount","description","shelf","copies"]) {
+      form.elements[field].value = book[field] ?? "";
+    }
+    dialog.querySelector("#bookSearch").hidden = true;
+    dialog.querySelector("#bookQuery").parentElement.hidden = true;
+  }
   const results = dialog.querySelector('#bookResults');
   dialog.querySelector('#bookCancel').onclick = () => dialog.close();
   dialog.addEventListener('close', () => dialog.remove());
@@ -153,14 +254,23 @@ window.addBook = () => {
   };
   form.onsubmit = async event => {
     event.preventDefault();
-    const data = Object.fromEntries(new FormData(form)); data.copies = Number(data.copies);
+    const data = Object.fromEntries(new FormData(form));
+    data.copies = Number(data.copies);
+    data.pageCount = data.pageCount ? Number(data.pageCount) : 0;
+    if (book) data.id = book.id;
+    data.requestId = requestId;
     const submit = form.querySelector('[type=submit]'); submit.disabled = true;
-    try { await localAdminRequest('/admin/books', {method:'POST', body:JSON.stringify(data)}); dialog.close(); notify('Đã thêm sách vào Firebase.'); await openPage('books'); }
+    try {
+      await localAdminRequest('/admin/books', {method:'POST', body:JSON.stringify(data)});
+      dialog.close(); notify(book ? 'Đã cập nhật thông tin sách.' : 'Đã thêm sách vào Firebase.');
+      await openPage('books');
+    }
     catch (error) { status.textContent = error.message; submit.disabled = false; }
   };
   dialog.showModal();
 };
-window.returnLoan=async id=>{if(!confirm("Xác nhận đã nhận lại sách?"))return;try{await localAdminRequest("/admin/loans/return",{method:"POST",body:JSON.stringify({loanId:id})});notify("Đã ghi nhận trả sách và cập nhật tồn kho.");openPage("loans");}catch(error){notify(error.message);}};
+window.returnLoan=async id=>{if(!confirm("Xác nhận đã nhận lại sách?"))return;try{await localAdminRequest("/admin/loans/return",{method:"POST",body:JSON.stringify({loanId:id})});notify("Đã ghi nhận trả sách và cập nhật tồn kho.");openPage("loans");}catch(error){notify(callableError(error));}};
+window.checkoutLoan=async id=>{if(!confirm("Xác nhận đã bàn giao sách cho độc giả?"))return;try{await localAdminRequest("/admin/loans/checkout",{method:"POST",body:JSON.stringify({loanId:id})});notify("Đã xác nhận bàn giao sách.");openPage("loans");}catch(error){notify(callableError(error));}};
 function renderUsers() {
   const filtered = allUsers.filter((user) =>
     [user.email, user.displayName, user.phoneNumber, user.uid, user.role]
@@ -273,8 +383,9 @@ $("createUserForm").onsubmit = async (event) => {
     const credential = await createUserWithEmailAndPassword(secondaryAuth, data.get("email"), data.get("password"));
     try {
       await localAdminRequest("/admin/users/role", {method:"POST", body:JSON.stringify({uid:credential.user.uid, role:data.get("role")})});
+      await sendEmailVerification(credential.user);
     } catch (error) {
-      throw new Error("Đã tạo tài khoản nhưng chưa cấp được vai trò. Cập nhật vai trò trong danh sách tài khoản. " + callableError(error));
+      throw new Error("Đã tạo tài khoản nhưng chưa hoàn tất cấp quyền hoặc gửi email xác minh. Kiểm tra tài khoản trong danh sách. " + callableError(error));
     } finally {
       await signOut(secondaryAuth);
     }
@@ -304,13 +415,19 @@ $("initialAdminButton").onclick = async () => {
 if (localStorage.getItem("sl-theme") === "dark") document.body.classList.add("dark");
 onAuthStateChanged(auth, async (user) => {
   currentUser = user;
-  $("authGate").hidden = !!user;
-  $("adminApp").hidden = !user;
+  $("authGate").hidden = false;
+  $("adminApp").hidden = true;
   $("initialAdminButton").hidden = true;
   if (!user) return;
   try {
     const token = await user.getIdTokenResult(true);
-    if (token.claims.role !== "admin") {
+    if (token.claims.email_verified !== true) {
+      await signOut(auth);
+      $("loginError").textContent = "Hãy xác minh email trong app Android trước khi đăng nhập web.";
+      return;
+    }
+    currentRole = token.claims.role || "reader";
+    if (!["admin","librarian"].includes(currentRole)) {
       $("authGate").hidden = false;
       $("adminApp").hidden = true;
       if (user.uid === initialAdminUid) {
@@ -319,9 +436,13 @@ onAuthStateChanged(auth, async (user) => {
         return;
       }
       await signOut(auth);
-      $("loginError").textContent = "Tài khoản chưa được cấp quyền admin.";
+      $("loginError").textContent = "Web dành cho admin và thủ thư.";
       return;
     }
+    $("authGate").hidden = true;
+    $("adminApp").hidden = false;
+    $("roleLabel").textContent = roleLabel(currentRole);
+    $("search").hidden = true;
     await openPage("overview");
   } catch (error) { notify(callableError(error)); }
 });

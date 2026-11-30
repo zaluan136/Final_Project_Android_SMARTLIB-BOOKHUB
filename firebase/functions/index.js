@@ -9,15 +9,15 @@ const P = require('./policy');
 initializeApp();
 const db = getFirestore();
 const authAdmin = getAuth();
-const INITIAL_ADMIN_UID = 'LEwIwniRIhcl8XzzvZnkwn55uVu1';
+const INITIAL_ADMIN_UID = 'edm47evBHnWIO4BgcU5sjrNL0323';
 const DEFAULTS = {maxLoans: 3, loanDays: 14, renewalDays: 7, maxRenewals: 1, dailyFine: 3000};
 const id = value => { P.ensure(typeof value === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(value), 'Mã định danh không hợp lệ.'); return value; };
 const key = (uid, bookId) => createHash('sha256').update(uid + ':' + bookId).digest('hex');
 const policyRef = db.doc('settings/library');
 
 exports.bootstrapInitialAdmin = onCall({region:'asia-southeast1',maxInstances:1},async request=>{
-  if (!request.auth || request.auth.uid !== INITIAL_ADMIN_UID) {
-    throw new HttpsError('permission-denied','Tài khoản này không được phép khởi tạo admin.');
+  if (!request.auth || request.auth.uid !== INITIAL_ADMIN_UID || request.auth.token.email_verified !== true) {
+    throw new HttpsError('permission-denied','Cần đăng nhập bằng tài khoản chủ dự án đã xác minh email.');
   }
   try {
     const user = await authAdmin.getUser(INITIAL_ADMIN_UID);
@@ -30,9 +30,19 @@ exports.bootstrapInitialAdmin = onCall({region:'asia-southeast1',maxInstances:1}
   }
 });
 
+async function hasOtherActiveAdmin(excludedUid) {
+  let pageToken;
+  do {
+    const page = await authAdmin.listUsers(1000,pageToken);
+    if (page.users.some(user=>user.uid!==excludedUid&&!user.disabled&&user.customClaims?.role==='admin')) return true;
+    pageToken = page.pageToken;
+  } while (pageToken);
+  return false;
+}
+
 function requireAdmin(request) {
-  if (!request.auth || request.auth.token.role !== 'admin') {
-    throw new HttpsError('permission-denied', 'Chỉ quản trị viên mới được thực hiện thao tác này.');
+  if (!request.auth || request.auth.token.role !== 'admin' || request.auth.token.email_verified !== true) {
+    throw new HttpsError('permission-denied', 'Cần tài khoản admin đã xác minh email.');
   }
   return request.auth.uid;
 }
@@ -65,6 +75,9 @@ exports.adminUsers = onCall({region:'asia-southeast1',maxInstances:5},async requ
       P.ensure(['reader','librarian','admin'].includes(role), 'Vai trò không hợp lệ.');
       P.ensure(uid !== actorId || role === 'admin', 'Không thể tự hạ quyền admin.');
       const target = await authAdmin.getUser(uid);
+      if (target.customClaims?.role === 'admin' && role !== 'admin') {
+        P.ensure(await hasOtherActiveAdmin(uid),'Không thể hạ quyền admin cuối cùng.');
+      }
       await authAdmin.setCustomUserClaims(uid, {...target.customClaims, role});
       await authAdmin.revokeRefreshTokens(uid);
       await db.collection('audit').add({actorId,action:'setRole',targetId:uid,role,at:FieldValue.serverTimestamp()});
@@ -74,6 +87,10 @@ exports.adminUsers = onCall({region:'asia-southeast1',maxInstances:5},async requ
       const uid = id(data.uid);
       P.ensure(uid !== actorId, 'Không thể khóa tài khoản đang đăng nhập.');
       const disabled = data.disabled === true;
+      const target = await authAdmin.getUser(uid);
+      if (disabled && target.customClaims?.role === 'admin') {
+        P.ensure(await hasOtherActiveAdmin(uid),'Không thể khóa admin cuối cùng.');
+      }
       await authAdmin.updateUser(uid, {disabled});
       await db.collection('audit').add({actorId,action:disabled?'disableUser':'enableUser',targetId:uid,at:FieldValue.serverTimestamp()});
       return {success:true};
@@ -83,6 +100,120 @@ exports.adminUsers = onCall({region:'asia-southeast1',maxInstances:5},async requ
     if (error instanceof HttpsError) throw error;
     if (error instanceof P.PolicyError) throw new HttpsError('failed-precondition',error.message);
     throw new HttpsError('internal','Không thể quản lý tài khoản lúc này.');
+  }
+});
+
+function bookFields(data) {
+  const title = typeof data.title === 'string' ? data.title.trim() : '';
+  const author = typeof data.author === 'string' ? data.author.trim() : '';
+  P.ensure(title.length > 0 && title.length <= 200 && author.length > 0 && author.length <= 200,
+      'Tên sách và tác giả phải hợp lệ.');
+  const copies = P.integer(data.copies, 1, 999, 'Số bản');
+  const text = (value, max = 300) => typeof value === 'string' ? value.trim().slice(0, max) : '';
+  const coverUrl = text(data.coverUrl, 2048);
+  if (coverUrl) {
+    let parsed;
+    try { parsed = new URL(coverUrl); }
+    catch (_) { throw new P.PolicyError('Đường dẫn ảnh bìa không hợp lệ.'); }
+    P.ensure(parsed.protocol === 'https:' && parsed.hostname && !parsed.username && !parsed.password,
+        'Ảnh bìa phải dùng đường dẫn HTTPS hợp lệ.');
+  }
+  return {
+    title, author, copies, isbn: text(data.isbn), category: text(data.category),
+    shelf: text(data.shelf), coverUrl, pageCount: P.integer(data.pageCount ?? 0, 0, 100000, 'Số trang'),
+    description: text(data.description, 4000)
+  };
+}
+
+exports.adminLibrary = onCall({region:'asia-southeast1',maxInstances:5},async request=>{
+  try {
+    const user = P.actor(request.auth);
+    P.staff(user);
+    const data = request.data || {};
+    if (data.action === 'listBooks') {
+      const snap = await db.collection('books').limit(500).get();
+      const books = snap.docs.map(doc => {
+        const book = doc.data();
+        return {id:doc.id,title:book.title||'',author:book.author||'',isbn:book.isbn||'',
+          category:book.category||'',shelf:book.shelf||'',coverUrl:book.coverUrl||'',
+          pageCount:book.pageCount||0,description:book.description||'',
+          copies:book.copies||0,available:book.available||0,archived:book.archived===true};
+      });
+      return {books};
+    }
+    if (data.action === 'listLoans') {
+      const [loansSnap, readersSnap] = await Promise.all([
+        db.collection('loans').limit(500).get(), db.collection('readers').limit(500).get()
+      ]);
+      const readers = new Map(readersSnap.docs.map(doc => [doc.id, doc.data()]));
+      const loans = loansSnap.docs.map(doc => {
+        const loan = doc.data(), reader = readers.get(loan.readerId) || {};
+        return {id:doc.id,title:loan.title||'',readerId:loan.readerId||'',
+          readerEmail:reader.email||'',readerName:reader.displayName||reader.name||reader.email||'',
+          status:loan.status||'',pickupDay:loan.pickupDay||0,dueDay:loan.dueDay||0,
+          createdAtMillis:loan.createdAt?.toMillis?.()||0};
+      }).sort((a,b)=>b.createdAtMillis-a.createdAtMillis);
+      return {loans};
+    }
+    if (data.action === 'saveBook') {
+      const fields = bookFields(data.book || {});
+      const requestId = id(data.requestId);
+      const bookId = typeof data.id === 'string' && data.id ? id(data.id) : null;
+      const bookRef = bookId ? db.collection('books').doc(bookId) : db.collection('books').doc();
+      const receipt = db.doc(`receipts/${key(user.uid,requestId)}`);
+      const audit = db.collection('audit').doc();
+      return await db.runTransaction(async tx => {
+        const cached = await tx.get(receipt);
+        if (cached.exists) {
+          P.ensure(cached.data().command === 'adminSaveBook','Mã yêu cầu đã được dùng cho thao tác khác.');
+          return cached.data().result;
+        }
+        if (!bookId) {
+          tx.create(bookRef,{...fields,available:fields.copies,archived:false,createdAt:FieldValue.serverTimestamp()});
+        } else {
+          const snap = await tx.get(bookRef);
+          P.ensure(snap.exists,'Không tìm thấy sách.');
+          const old = snap.data();
+          const borrowed = P.integer(old.copies-old.available,0,999,'Số bản đang giữ hoặc mượn');
+          P.ensure(fields.copies >= borrowed,'Số bản tổng không thể ít hơn số bản đang giữ hoặc mượn.');
+          tx.update(bookRef,{...fields,available:fields.copies-borrowed,updatedAt:FieldValue.serverTimestamp()});
+        }
+        const result = {success:true,id:bookRef.id};
+        tx.create(receipt,{command:'adminSaveBook',result,createdAt:FieldValue.serverTimestamp()});
+        tx.create(audit,{actorId:user.uid,action:bookId?'updateBook':'addBook',bookId:bookRef.id,at:FieldValue.serverTimestamp()});
+        return result;
+      });
+    }
+    if (data.action === 'archiveBook') {
+      const bookId = id(data.id);
+      const archived = data.archived === true;
+      await db.collection('books').doc(bookId).update({archived,updatedAt:FieldValue.serverTimestamp()});
+      await db.collection('audit').add({actorId:user.uid,action:archived?'archiveBook':'restoreBook',bookId,at:FieldValue.serverTimestamp()});
+      return {success:true};
+    }
+    if (data.action === 'checkoutLoan' || data.action === 'returnLoan') {
+      const loanId = id(data.loanId);
+      const command = data.action === 'checkoutLoan' ? 'checkout' : 'return';
+      const requestId = typeof data.requestId === 'string' ? id(data.requestId) : require('node:crypto').randomUUID();
+      return await mutate(user,{command,loanId,requestId});
+    }
+    if (data.action === 'getSettings') {
+      P.ensure(user.role === 'admin','Chỉ admin được xem quy định.');
+      const snap = await policyRef.get();
+      return {settings:snap.exists?P.rules(snap.data()):DEFAULTS};
+    }
+    if (data.action === 'saveSettings') {
+      P.ensure(user.role === 'admin','Chỉ admin được sửa quy định.');
+      const settings = P.rules(data.settings || {});
+      await policyRef.set({...settings,updatedAt:FieldValue.serverTimestamp(),updatedBy:user.uid});
+      await db.collection('audit').add({actorId:user.uid,action:'updateSettings',at:FieldValue.serverTimestamp()});
+      return {success:true,settings};
+    }
+    throw new HttpsError('invalid-argument','Thao tác thư viện không hợp lệ.');
+  } catch (error) {
+    if (error instanceof HttpsError) throw error;
+    if (error instanceof P.PolicyError) throw new HttpsError('failed-precondition',error.message);
+    throw new HttpsError('internal','Không thể xử lý thao tác thư viện lúc này.');
   }
 });
 

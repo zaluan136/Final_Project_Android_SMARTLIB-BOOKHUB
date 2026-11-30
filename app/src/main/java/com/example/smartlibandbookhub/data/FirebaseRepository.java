@@ -11,9 +11,13 @@ import java.util.List;
 import com.google.firebase.firestore.Source;
 import com.google.firebase.functions.FirebaseFunctions;
 import com.google.firebase.functions.FirebaseFunctionsException;
+import com.google.android.gms.tasks.Tasks;
+import com.example.smartlibandbookhub.BuildConfig;
 import java.util.Map;
 
 public final class FirebaseRepository implements FirebaseDataSource {
+  private static final java.util.concurrent.ExecutorService LOCAL_EXECUTOR =
+      java.util.concurrent.Executors.newSingleThreadExecutor();
   private final FirebaseAuth auth = FirebaseAuth.getInstance();
   private final FirebaseFirestore database = FirebaseFirestore.getInstance();
 
@@ -92,6 +96,41 @@ public final class FirebaseRepository implements FirebaseDataSource {
     });
   }
   public Task<Void> command(Map<String, Object> data) {
+    if (BuildConfig.DEBUG) {
+      return auth.getCurrentUser().getIdToken(false).continueWithTask(tokenTask -> {
+        checkTask(tokenTask);
+        String token = tokenTask.getResult().getToken();
+        return Tasks.call(LOCAL_EXECUTOR, () -> {
+          java.net.HttpURLConnection connection = (java.net.HttpURLConnection)
+              new java.net.URL("http://127.0.0.1:4174/bookhub").openConnection();
+          try {
+            connection.setRequestMethod("POST");
+            connection.setConnectTimeout(5000);
+            connection.setReadTimeout(30000);
+            connection.setRequestProperty("Authorization", "Bearer " + token);
+            connection.setRequestProperty("Content-Type", "application/json");
+            connection.setDoOutput(true);
+            try (java.io.OutputStream out = connection.getOutputStream()) {
+              out.write(new org.json.JSONObject(data).toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            }
+            int status = connection.getResponseCode();
+            if (status != 200) {
+              String message = "Không thể xử lý yêu cầu.";
+              try (java.io.InputStream in = connection.getErrorStream()) {
+                if (in != null) {
+                  java.util.Scanner scanner = new java.util.Scanner(in, "UTF-8").useDelimiter("\\A");
+                  if (scanner.hasNext()) message = new org.json.JSONObject(scanner.next()).optString("error", message);
+                }
+              }
+              throw new OnlineCommandException(message, status == 400, null);
+            }
+            return null;
+          } finally {
+            connection.disconnect();
+          }
+        });
+      });
+    }
     return FirebaseFunctions.getInstance("asia-southeast1").getHttpsCallable("bookhub").call(data)
         .continueWith(task -> {
           if (!task.isSuccessful()) {

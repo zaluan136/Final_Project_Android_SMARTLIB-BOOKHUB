@@ -8,7 +8,7 @@ Project cấu hình đã nhận: `smartlib-bookhub`; Android package: `com.examp
 2. Tạo Cloud Firestore ở **production mode**. Chọn vùng phù hợp (ưu tiên Singapore khi phù hợp dữ liệu của bạn); vị trí database không đổi dễ dàng sau khi tạo.
 3. Cloud Functions Gen 2 và lịch Cloud Scheduler cần project bật thanh toán **Blaze**. Xem giá và thiết lập cảnh báo ngân sách trước khi triển khai. Chưa có thao tác bật thanh toán hoặc triển khai từ phiên làm việc này.
 4. App Check → đăng ký Android app. Bản release dùng **Play Integrity** với thông tin chứng thư SHA-256 và cấu hình phân phối phù hợp. Bản debug dùng Debug provider: đăng ký debug token hiển thị trong Logcat của máy phát triển vào Console; không gửi token lên Git hoặc chat.
-5. Callable function luôn yêu cầu App Check. Có thể bật enforcement Firestore sau khi kiểm tra app đã lấy token thành công. Không tắt Rules hoặc mở `allow read, write: if true` để xử lý lỗi.
+5. Callable `bookhub` yêu cầu App Check. Các callable quản trị hiện kiểm tra Firebase Auth, email xác minh và custom claim role; chưa bật App Check cho web admin. Có thể bật enforcement Firestore sau khi kiểm tra app đã lấy token thành công. Không tắt Rules hoặc mở `allow read, write: if true` để xử lý lỗi.
 
 ## Triển khai từ máy của chủ project
 
@@ -29,21 +29,13 @@ firebase deploy --only firestore:rules,firestore:indexes,functions --project sma
 
 Region Functions là `asia-southeast1`, khớp Android client. Chờ indexes hoàn thành. Rules chặn toàn bộ ghi trực tiếp từ app; không cho phép client tự cấp role, sửa tồn kho, ngày đến hạn hoặc phí.
 
-## Dữ liệu đầu và quyền thủ thư
+## Khởi tạo admin và quản lý vai trò
 
-Công cụ `firebase/functions/tools/admin.js` chỉ chạy trên máy quản trị tin cậy, dùng Application Default Credentials (ADC). Ví dụ khi có Google Cloud CLI:
+Tài khoản chủ dự án có UID `edm47evBHnWIO4BgcU5sjrNL0323`. Xác minh email của tài khoản này rồi đăng nhập web. Nếu chưa có role admin, web hiện nút khởi tạo; callable `bootstrapInitialAdmin` chỉ cấp quyền cho UID này. Sau khi cấp role, đăng nhập lại.
 
-```sh
-gcloud auth application-default login
-gcloud auth application-default set-quota-project smartlib-bookhub
-# Linux/macOS; PowerShell: $env:GOOGLE_CLOUD_PROJECT="smartlib-bookhub"
-export GOOGLE_CLOUD_PROJECT=smartlib-bookhub
-cd firebase/functions
-node tools/admin.js seed
-node tools/admin.js role UID_CUA_THU_THU librarian
-```
+Admin có thể mở mục **Tài khoản** trên web để tạo độc giả/thủ thư/admin, đổi role và khóa tài khoản. Tạo tài khoản dùng Firebase Authentication; role được gán bằng callable Admin SDK, còn tài khoản mới nhận email xác minh. Không cần Application Default Credentials, Google Cloud CLI hay service-account key trên máy chạy web.
 
-`seed` dùng batch create, thất bại nếu dữ liệu đã tồn tại; không ghi đè danh mục hoặc số bản đang mượn. Đăng ký tài khoản qua ứng dụng và xác minh email trước, lấy UID từ Authentication trên Console. Role mặc định là `reader`; role staff hợp lệ là `librarian` hoặc `admin`. Role do custom claims cấp, không đọc từ trường do người dùng tự ghi. Người dùng cần đăng nhập lại sau đổi role; token đã phát hành có thể còn hiệu lực đến khi hết hạn, nên chưa coi đây là cơ chế thu hồi quyền tức thời.
+Danh mục mẫu có thể được tạo từ web sau khi đăng nhập admin. Công cụ `firebase/functions/tools/admin.js` vẫn là công cụ tùy chọn dành cho máy vận hành tin cậy; không dùng key của nó trong app/web hoặc Git. Role mặc định là `reader`; role hợp lệ là `reader`, `librarian` và `admin`. Người dùng cần đăng nhập lại sau khi đổi role để lấy custom claim mới.
 
 ## Kiểm thử bắt buộc trước khi dùng thật
 
@@ -59,4 +51,6 @@ Các test Node hiện kiểm tra policy thuần, **chưa kiểm tra các giao d�
 
 ## Phạm vi online hiện tại
 
-Đăng nhập/đăng ký/xác minh/khôi phục mật khẩu, đọc danh mục/phiếu, chọn ngày hẹn trong 7 ngày, bàn giao, hủy, gia hạn, trả sách. Hàng chờ online, CRUD online trong ứng dụng, thông báo đẩy và phân trang chưa triển khai. Web quản trị có mã quản lý tài khoản và danh mục qua API cục bộ, cần kiểm thử tích hợp trước khi sử dụng. Cấu hình, dữ liệu demo và tài khoản online độc lập nhau.
+App hỗ trợ đăng nhập/đăng ký/xác minh/khôi phục mật khẩu, đọc danh mục/phiếu, đặt ngày hẹn trong 7 ngày, bàn giao, hủy, gia hạn và trả sách. Admin và thủ thư dùng app cho nghiệp vụ thư viện; web cho phép hai role này quản lý sách, bàn giao/trả và theo dõi phiếu. Admin có thêm quản lý tài khoản và quy định. Web gọi callable Functions trực tiếp, không phụ thuộc API cục bộ hoặc ADC.
+
+Cloud Functions và Rules trong source chưa được triển khai từ phiên làm việc này. Khi chạy web với Firebase thật, phải triển khai backend trước. Danh mục web tải tối đa 500 sách/phiếu; app tải tối đa 100. Hàng chờ online, thông báo đẩy, QR/barcode/RFID, sơ đồ thư viện, phạt hư hỏng/mất và phân trang chưa triển khai. Dữ liệu offline demo và tài khoản online độc lập nhau.
