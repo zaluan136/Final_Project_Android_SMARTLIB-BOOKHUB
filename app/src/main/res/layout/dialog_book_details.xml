@@ -1,151 +1,172 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:fillViewport="true">
+    android:layout_height="match_parent"
+    android:fillViewport="true"
+    android:clipToPadding="false">
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingHorizontal="24dp"
-        android:paddingTop="24dp"
-        android:paddingBottom="8dp">
+        android:paddingBottom="24dp">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="top"
-            android:orientation="horizontal">
-            <FrameLayout
-                android:layout_width="96dp"
-                android:layout_height="136dp">
+            android:background="?attr/colorSurfaceContainer"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingHorizontal="24dp"
+            android:paddingTop="24dp"
+            android:paddingBottom="28dp">
+
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="156dp"
+                android:layout_height="220dp"
+                app:cardCornerRadius="12dp"
+                app:cardElevation="6dp"
+                app:strokeWidth="0dp">
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent">
+                    <TextView
+                        android:id="@+id/detail_cover"
+                        style="?attr/textAppearanceTitleMedium"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="@drawable/detail_cover_background"
+                        android:ellipsize="end"
+                        android:gravity="center"
+                        android:importantForAccessibility="no"
+                        android:maxLines="5"
+                        android:padding="16dp"
+                        android:textColor="?attr/colorOnPrimaryContainer" />
+                    <com.google.android.material.imageview.ShapeableImageView
+                        android:id="@+id/detail_cover_image"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="@drawable/detail_cover_background"
+                        android:contentDescription="@string/cover"
+                        android:scaleType="fitCenter"
+                        android:visibility="gone"
+                        app:shapeAppearanceOverlay="@style/ShapeAppearance.BookHub.MediumComponent" />
+                </FrameLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <TextView
+                android:id="@+id/detail_title"
+                style="?attr/textAppearanceHeadlineSmall"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="22dp"
+                android:gravity="center"
+                android:textColor="?attr/colorOnSurface"
+                android:textStyle="bold" />
+            <TextView
+                android:id="@+id/detail_author"
+                style="?attr/textAppearanceBodyLarge"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="center"
+                android:textColor="?attr/colorOnSurfaceVariant" />
+            <TextView
+                android:id="@+id/detail_category"
+                style="?attr/textAppearanceLabelLarge"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:gravity="center"
+                android:textColor="?attr/colorPrimary" />
+            <TextView
+                android:id="@+id/detail_availability"
+                style="?attr/textAppearanceLabelLarge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:background="@drawable/detail_status_background"
+                android:paddingHorizontal="16dp"
+                android:paddingVertical="8dp"
+                android:textColor="?attr/colorOnSecondaryContainer" />
+            <TextView
+                android:id="@+id/detail_reservation_reason"
+                style="?attr/textAppearanceBodySmall"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="center"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="24dp"
+            android:paddingTop="24dp">
+
+            <TextView
+                style="?attr/textAppearanceTitleLarge"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/book_about"
+                android:textColor="?attr/colorOnSurface"
+                android:textStyle="bold" />
+            <TextView
+                android:id="@+id/detail_description"
+                style="?attr/textAppearanceBodyLarge"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:lineSpacingExtra="5dp"
+                android:textColor="?attr/colorOnSurfaceVariant" />
+
+            <LinearLayout
+                android:id="@+id/detail_publishing_section"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="28dp"
+                android:background="@drawable/panel"
+                android:orientation="vertical"
+                android:padding="20dp"
+                android:visibility="gone">
                 <TextView
-                    android:id="@+id/detail_cover"
                     style="?attr/textAppearanceTitleMedium"
                     android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:background="@drawable/detail_cover_background"
-                    android:ellipsize="end"
-                    android:gravity="center"
-                    android:importantForAccessibility="no"
-                    android:maxLines="4"
-                    android:padding="12dp"
-                    android:textColor="?attr/colorOnPrimaryContainer" />
-                <ImageView
-                    android:id="@+id/detail_cover_image"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:contentDescription="@string/cover"
-                    android:scaleType="centerCrop"
-                    android:visibility="gone" />
-            </FrameLayout>
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="20dp"
-                android:layout_weight="1"
-                android:orientation="vertical">
-                <TextView
-                    android:id="@+id/detail_category"
-                    style="?attr/textAppearanceLabelLarge"
-                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:textColor="?attr/colorPrimary" />
-                <TextView
-                    android:id="@+id/detail_title"
-                    style="?attr/textAppearanceTitleLarge"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:text="@string/book_publishing_details"
                     android:textColor="?attr/colorOnSurface"
                     android:textStyle="bold" />
                 <TextView
-                    android:id="@+id/detail_author"
+                    android:id="@+id/detail_publishing"
                     style="?attr/textAppearanceBodyMedium"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="12dp"
+                    android:lineSpacingExtra="8dp"
                     android:textColor="?attr/colorOnSurfaceVariant" />
             </LinearLayout>
-        </LinearLayout>
 
-        <TextView
-            android:id="@+id/detail_availability"
-            style="?attr/textAppearanceLabelLarge"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:background="@drawable/detail_status_background"
-            android:paddingHorizontal="16dp"
-            android:paddingVertical="10dp"
-            android:textColor="?attr/colorOnSecondaryContainer" />
-
-        <TextView
-            android:id="@+id/detail_reservation_reason"
-            style="?attr/textAppearanceBodySmall"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:textColor="?attr/colorOnSurfaceVariant"
-            android:visibility="gone" />
-
-        <TextView
-            style="?attr/textAppearanceTitleMedium"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="@string/book_about"
-            android:textColor="?attr/colorOnSurface"
-            android:textStyle="bold" />
-        <TextView
-            android:id="@+id/detail_description"
-            style="?attr/textAppearanceBodyMedium"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:lineSpacingExtra="4dp"
-            android:textColor="?attr/colorOnSurfaceVariant" />
-
-        <LinearLayout
-            android:id="@+id/detail_publishing_section"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:orientation="vertical"
-            android:visibility="gone">
             <TextView
                 style="?attr/textAppearanceTitleMedium"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/book_publishing_details"
+                android:layout_marginTop="28dp"
+                android:text="@string/book_information"
                 android:textColor="?attr/colorOnSurface"
                 android:textStyle="bold" />
             <TextView
-                android:id="@+id/detail_publishing"
+                android:id="@+id/detail_info"
                 style="?attr/textAppearanceBodyMedium"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/panel"
+                android:lineSpacingExtra="8dp"
+                android:padding="20dp"
                 android:textColor="?attr/colorOnSurfaceVariant" />
         </LinearLayout>
-
-        <TextView
-            style="?attr/textAppearanceTitleMedium"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="@string/book_information"
-            android:textColor="?attr/colorOnSurface"
-            android:textStyle="bold" />
-        <TextView
-            android:id="@+id/detail_info"
-            style="?attr/textAppearanceBodyMedium"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:background="@drawable/panel"
-            android:lineSpacingExtra="8dp"
-            android:padding="18dp"
-            android:textColor="?attr/colorOnSurfaceVariant" />
     </LinearLayout>
 </ScrollView>

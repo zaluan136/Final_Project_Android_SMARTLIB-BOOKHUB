@@ -189,7 +189,7 @@ window.showBookDetails = id => {
     </div><div class="actions"><button type="button" class="book-close">Đóng</button><button type="button" class="primary book-edit">Sửa sách</button></div>`;
   dialog.querySelector("h2").textContent = book.title || "Không có tên";
   dialog.querySelector(".book-author").textContent = book.author || "Chưa có tác giả";
-  dialog.querySelector(".book-info").textContent = "ISBN: " + (book.isbn || "Chưa có") + " · Thể loại: " + (book.category || "Chưa có") + " · Kệ: " + (book.shelf || "Chưa có");
+  dialog.querySelector(".book-info").textContent = ["ISBN: " + (book.isbn || "Chưa có"), "Thể loại: " + (book.category || "Chưa có"), "Nhà xuất bản: " + (book.publisher || "Chưa có"), "Ngày xuất bản: " + (book.publishedDate || "Chưa có"), "Ngôn ngữ: " + (book.language || "Chưa có"), "Số trang: " + (book.pageCount || "Chưa có"), "Kệ: " + (book.shelf || "Chưa có")].join(" · ");
   dialog.querySelector(".book-description").textContent = book.description || "Chưa có mô tả.";
   if (typeof book.coverUrl === "string" && book.coverUrl.startsWith("https://")) {
     const image = document.createElement("img");
@@ -230,65 +230,166 @@ function openBookDialog(book = null) {
     <label>Tên sách<input name="title" required maxlength="200"></label>
     <label>Tác giả<input name="author" required maxlength="200"></label>
     <label>ISBN<input name="isbn"></label><label>Thể loại<input name="category"></label>
-    <label>Ảnh bìa (URL)<input name="coverUrl" type="url"></label><label>Số trang<input name="pageCount" type="number" min="0"></label><label>Tóm tắt<textarea name="description"></textarea></label>
+    <label>Ảnh bìa (URL)<input name="coverUrl" type="url"></label><label>Số trang<input name="pageCount" type="number" min="0" max="100000"></label>
+    <label>Nhà xuất bản<input name="publisher" maxlength="300"></label><label>Ngày xuất bản<input name="publishedDate" maxlength="50"></label><label>Ngôn ngữ<input name="language" maxlength="50"></label><label>Tóm tắt<textarea name="description" maxlength="4000"></textarea></label>
     <label>Vị trí kệ<input name="shelf"></label><label>Số bản<input name="copies" type="number" min="1" max="999" value="1" required></label>
     <div class="actions"><button type="button" id="bookCancel">Hủy</button><button class="primary" type="submit">${book ? "Lưu thay đổi" : "Thêm sách"}</button></div></form>`;
   document.body.append(dialog);
   const form = dialog.querySelector('#bookForm');
   const status = dialog.querySelector('#bookSearchStatus');
   if (book) {
-    for (const field of ["title","author","isbn","category","coverUrl","pageCount","description","shelf","copies"]) {
+    for (const field of ["title","author","isbn","category","coverUrl","pageCount","description","publisher","publishedDate","language","shelf","copies"]) {
       form.elements[field].value = book[field] ?? "";
     }
-    dialog.querySelector("#bookSearch").hidden = true;
-    dialog.querySelector("#bookQuery").parentElement.hidden = true;
+    dialog.querySelector("#bookQuery").value = book.isbn || book.title || "";
   }
   const results = dialog.querySelector('#bookResults');
   dialog.querySelector('#bookCancel').onclick = () => dialog.close();
   dialog.addEventListener('close', () => dialog.remove());
+  let searchVersion = 0;
   dialog.querySelector('#bookSearch').onclick = async () => {
     const term = dialog.querySelector('#bookQuery').value.trim();
     if (!term) { status.textContent = 'Nhập tên sách hoặc ISBN.'; return; }
-    status.textContent = 'Đang tìm thông tin sách…'; results.replaceChildren();
-    try {
-      let data;
-      try {
-        const response = await fetch('https://www.googleapis.com/books/v1/volumes?q=' + encodeURIComponent(term) + '&maxResults=10');
-        if (!response.ok) throw new Error('Google Books unavailable');
-        data = await response.json();
-      } catch (error) {
-        const response = await fetch('https://openlibrary.org/search.json?q=' + encodeURIComponent(term) + '&limit=10');
-        if (!response.ok) throw new Error('Open Library unavailable');
-        const fallback = await response.json();
-        data = {items: (fallback.docs || []).map(book => ({volumeInfo: {
-          title: book.title, authors: book.author_name, categories: (book.subject || []).slice(0, 2), pageCount: book.number_of_pages_median, imageLinks: {thumbnail: book.cover_i ? 'https://covers.openlibrary.org/b/id/' + book.cover_i + '-M.jpg' : ''}, workKey: book.key,
-          industryIdentifiers: (book.isbn || []).map(identifier => ({type: identifier.length === 13 ? 'ISBN_13' : 'ISBN_10', identifier}))
-        }}))};
+    const version = ++searchVersion;
+    const isbn = term.replace(/[\s-]/g, '');
+    const query = /^(?:97[89]\d{10}|\d{9}[\dXx])$/.test(isbn) ? 'isbn:' + isbn : term;
+    status.textContent = 'Đang tìm các ấn bản tiếng Việt và tiếng Anh…';
+    results.replaceChildren();
+    const fetchJson = async url => {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      return response.json();
+    };
+    const google = 'https://www.googleapis.com/books/v1/volumes?q=' + encodeURIComponent(query) + '&maxResults=30&projection=full';
+    const open = 'https://openlibrary.org/search.json?q=' + encodeURIComponent(term)
+        + '&lang=vi&limit=15&fields=key,title,author_name,subject,editions,editions.key,editions.title,editions.isbn,editions.publisher,editions.publish_date,editions.number_of_pages,editions.language,editions.cover_i';
+    const [vietnamese, english, openLibrary] = await Promise.allSettled([
+      fetchJson(google + '&langRestrict=vi'), fetchJson(google + '&langRestrict=en'), fetchJson(open)
+    ]);
+    if (version !== searchVersion || !dialog.isConnected) return;
+    const entries = [], seen = new Set();
+    const addGoogle = result => {
+      if (result.status !== 'fulfilled') return;
+      for (const item of result.value.items || []) {
+        if (!item.id || seen.has('g:' + item.id)) continue;
+        seen.add('g:' + item.id);
+        entries.push({source:'Google Books', id:item.id, info:item.volumeInfo || {}});
       }
-      status.textContent = data.items?.length ? 'Chọn sách để điền thông tin:' : 'Không tìm thấy sách. Bạn có thể nhập thủ công.';
-      for (const item of data.items || []) {
-        const info = item.volumeInfo || {};
-        const button = document.createElement('button'); button.type = 'button';
-        button.textContent = (info.title || 'Không có tên') + ' — ' + (info.authors || []).join(', ');
-        button.onclick = async () => {
-          form.elements.title.value = info.title || '';
-          form.elements.author.value = (info.authors || []).join(', ');
-          form.elements.isbn.value = (info.industryIdentifiers || []).find(x => x.type === 'ISBN_13')?.identifier || (info.industryIdentifiers || [])[0]?.identifier || '';
-          form.elements.category.value = (info.categories || []).join(', ');
-          form.elements.coverUrl.value = (info.imageLinks?.thumbnail || '').replace(/^http:/, 'https:');
-          form.elements.pageCount.value = info.pageCount || '';
-          form.elements.description.value = info.description || '';
-          if (info.workKey && /^\/works\/OL\d+W$/.test(info.workKey)) {
+    };
+    addGoogle(vietnamese);
+    addGoogle(english);
+    if (openLibrary.status === 'fulfilled') {
+      for (const work of openLibrary.value.docs || []) {
+        for (const edition of work.editions?.docs || []) {
+          if (!edition.key || seen.has('o:' + edition.key)) continue;
+          seen.add('o:' + edition.key);
+          const langs = edition.language || [];
+          const languageCodes = langs.map(x => typeof x === 'string' ? x : x.key?.split('/').pop()).filter(Boolean);
+          if (languageCodes.length && !languageCodes.some(code => /^(vi|vie|en|eng)$/i.test(code))) continue;
+          entries.push({source:'Open Library', info:{
+            title:edition.title || work.title, authors:work.author_name || [],
+            categories:(work.subject || []).slice(0, 3),
+            publisher:(edition.publisher || [])[0], publishedDate:edition.publish_date,
+            language:languageCodes.join(', '),
+            pageCount:edition.number_of_pages,
+            imageLinks:{thumbnail:edition.cover_i ? 'https://covers.openlibrary.org/b/id/' + edition.cover_i + '-M.jpg' : ''},
+            workKey:work.key, editionKey:edition.key,
+            industryIdentifiers:(edition.isbn || []).map(identifier => ({type:identifier.length === 13 ? 'ISBN_13' : 'ISBN_10', identifier}))
+          }});
+        }
+      }
+    }
+    if (!entries.length) {
+      status.textContent = [vietnamese, english, openLibrary].every(r => r.status === 'rejected')
+          ? 'Không kết nối được nguồn sách. Kiểm tra mạng hoặc nhập thủ công.'
+          : 'Không tìm thấy ấn bản. Thử ISBN hoặc tên sách khác; có thể nhập thủ công.';
+      return;
+    }
+    status.textContent = 'Chọn đúng ấn bản tiếng Việt hoặc tiếng Anh; một số kết quả chưa xác định ngôn ngữ.';
+    for (const entry of entries) {
+      const info = entry.info;
+      const identifiers = info.industryIdentifiers || [];
+      const displayIsbn = identifiers.find(x => x.type === 'ISBN_13')?.identifier || identifiers[0]?.identifier || '';
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'metadata-result';
+      const cover = document.createElement('div');
+      cover.className = 'metadata-cover';
+      const coverUrl = (info.imageLinks?.thumbnail || '').replace(/^http:/, 'https:');
+      if (coverUrl.startsWith('https://')) {
+        const image = document.createElement('img');
+        image.alt = '';
+        image.referrerPolicy = 'no-referrer';
+        image.src = coverUrl;
+        cover.append(image);
+      } else cover.textContent = '📖';
+      const content = document.createElement('span');
+      const title = document.createElement('strong');
+      title.textContent = info.title || 'Không có tên';
+      const author = document.createElement('span');
+      author.textContent = (info.authors || []).join(', ') || 'Chưa có tác giả';
+      const meta = document.createElement('small');
+      meta.textContent = [entry.source, info.language, info.publishedDate, info.publisher,
+        info.pageCount ? info.pageCount + ' trang' : '', displayIsbn ? 'ISBN ' + displayIsbn : ''].filter(Boolean).join(' · ');
+      content.append(title, author, meta);
+      button.append(cover, content);
+      button.onclick = async () => {
+        for (const result of results.querySelectorAll('button')) result.disabled = true;
+        status.textContent = 'Đang tải thông tin chi tiết…';
+        if (entry.id && /^[A-Za-z0-9_-]+$/.test(entry.id)) {
+          try {
+            const detail = await fetchJson('https://www.googleapis.com/books/v1/volumes/' + encodeURIComponent(entry.id));
+            const fullInfo = detail.volumeInfo || {};
+            Object.assign(info, fullInfo, {categories: fullInfo.categories?.length ? fullInfo.categories : info.categories});
+          } catch (_) { /* Keep the search result. */ }
+        }
+        if (info.workKey && /^\/works\/OL\d+W$/.test(info.workKey)) {
+          try {
+            const details = await fetchJson('https://openlibrary.org' + info.workKey + '.json');
+            info.description = typeof details.description === 'string' ? details.description : details.description?.value || '';
+            if (!info.categories?.length && details.subjects?.length) info.categories = details.subjects.slice(0, 3);
+          } catch (_) { /* Work description is optional. */ }
+        }
+        if (!info.categories?.length || !info.pageCount) {
+          const matchedIsbn = (info.industryIdentifiers || []).map(x => x.identifier)
+              .find(value => /^(?:97[89][0-9]{10}|[0-9]{9}[0-9Xx])$/.test(value || ''));
+          const editionPath = /^\/books\/OL[0-9]+M$/.test(info.editionKey || '')
+              ? info.editionKey + '.json'
+              : matchedIsbn ? '/isbn/' + encodeURIComponent(matchedIsbn) + '.json' : '';
+          if (editionPath) {
             try {
-              const work = await fetch('https://openlibrary.org' + info.workKey + '.json');
-              if (work.ok) { const details = await work.json(); form.elements.description.value = typeof details.description === 'string' ? details.description : details.description?.value || ''; }
-            } catch (error) { /* Metadata can be entered manually. */ }
+              const edition = await fetchJson('https://openlibrary.org' + editionPath);
+              if (!info.pageCount && Number.isInteger(edition.number_of_pages) && edition.number_of_pages > 0) {
+                info.pageCount = edition.number_of_pages;
+              }
+              const workKey = edition.works?.[0]?.key;
+              if (!info.categories?.length && /^\/works\/OL[0-9]+W$/.test(workKey || '')) {
+                const work = await fetchJson('https://openlibrary.org' + workKey + '.json');
+                if (Array.isArray(work.subjects)) info.categories = work.subjects.slice(0, 3);
+              }
+            } catch (_) { /* Edition metadata remains optional. */ }
           }
-          results.replaceChildren(); status.textContent = 'Đã điền thông tin. Kiểm tra và bổ sung vị trí, số bản.';
-        };
-        results.append(button);
-      }
-    } catch (error) { status.textContent = 'Không tải được metadata. Kiểm tra mạng hoặc nhập thủ công.'; }
+        }
+        if (version !== searchVersion || !dialog.isConnected) return;
+        form.elements.title.value = info.title || '';
+        form.elements.author.value = (info.authors || []).join(', ');
+        form.elements.isbn.value = (info.industryIdentifiers || []).find(x => x.type === 'ISBN_13')?.identifier || (info.industryIdentifiers || [])[0]?.identifier || '';
+        form.elements.category.value = (info.categories || []).join(', ');
+        form.elements.coverUrl.value = (info.imageLinks?.thumbnail || info.imageLinks?.smallThumbnail || '').replace(/^http:/, 'https:');
+        form.elements.pageCount.value = info.pageCount || '';
+        form.elements.publisher.value = info.publisher || '';
+        form.elements.publishedDate.value = info.publishedDate || '';
+        form.elements.language.value = info.language || '';
+        form.elements.description.value = info.description ? new DOMParser().parseFromString(info.description, 'text/html').body.textContent : '';
+        const missing = [['ISBN',form.elements.isbn],['thể loại',form.elements.category],['số trang',form.elements.pageCount],['nhà xuất bản',form.elements.publisher]]
+            .filter(([, field]) => !field.value).map(([label]) => label);
+        results.replaceChildren();
+        status.textContent = missing.length
+            ? 'Nguồn chưa có: ' + missing.join(', ') + '. Bạn có thể bổ sung thủ công trước khi lưu.'
+            : 'Đã điền metadata. Kiểm tra ấn bản, vị trí và số bản trước khi lưu.';
+      };
+      results.append(button);
+    }
   };
   form.onsubmit = async event => {
     event.preventDefault();

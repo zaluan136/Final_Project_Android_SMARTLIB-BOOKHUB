@@ -26,7 +26,6 @@ import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
 import java.util.LinkedHashSet;
-import java.util.List;
 import java.util.Set;
 
 public final class MainActivity extends AppCompatActivity {
@@ -43,7 +42,6 @@ public final class MainActivity extends AppCompatActivity {
   private TextView topTitle;
   private View filterScroll;
   private ChipGroup filterChips;
-  private final List<Chip> categoryChipViews = new java.util.ArrayList<>();
   private Chip sortChip;
   private Chip availChip;
   private int tab = R.id.nav_explore;
@@ -51,6 +49,7 @@ public final class MainActivity extends AppCompatActivity {
   private SortBy sortBy = SortBy.DEFAULT;
   private boolean onlyAvailable = false;
   private boolean busy;
+  private boolean refreshing;
   private long loadedDay = Long.MIN_VALUE;
   private static final String[] ROLES = {"Độc giả", "Thủ thư", "Quản trị"};
 
@@ -133,6 +132,12 @@ public final class MainActivity extends AppCompatActivity {
       });
     }
     roleButton.setText(ROLES[role.ordinal()]);
+    findViewById(R.id.refresh_button).setOnClickListener(v -> {
+      if (!busy) {
+        refreshing = true;
+        load();
+      }
+    });
     navigation.setSelectedItemId(tab);
     navigation.setOnItemSelectedListener(
         item -> {
@@ -144,6 +149,11 @@ public final class MainActivity extends AppCompatActivity {
         });
     viewModel.getState().observe(this, state -> {
       busy = state.loading;
+      findViewById(R.id.refresh_button).setEnabled(!busy);
+      if (refreshing && !busy) {
+        refreshing = false;
+        if (state.error == null) notice(getString(R.string.refresh_done));
+      }
       findViewById(R.id.loading).setVisibility(busy ? View.VISIBLE : View.GONE);
       formDialogs.setBusy(busy);
       if (library != state.library) {
@@ -275,6 +285,15 @@ public final class MainActivity extends AppCompatActivity {
   }
 
   @Override
+  protected void onActivityResult(int requestCode, int resultCode, android.content.Intent data) {
+    super.onActivityResult(requestCode, resultCode, data);
+    if (requestCode == BookDialogs.DETAIL_REQUEST && resultCode == RESULT_OK && viewModel != null) {
+      load();
+      notice("Đã ghi nhận yêu cầu đặt sách.");
+    }
+  }
+
+  @Override
   protected void onResume() {
     super.onResume();
     if (library != null && !busy && loadedDay != today()) load();
@@ -311,7 +330,6 @@ public final class MainActivity extends AppCompatActivity {
   private void setupFilterChips() {
     if (filterChips == null || library == null) return;
     filterChips.removeAllViews();
-    categoryChipViews.clear();
 
     sortChip = new Chip(this, null, com.google.android.material.R.attr.chipStyle);
     sortChip.setChipIconResource(R.drawable.ic_sort);
@@ -353,28 +371,33 @@ public final class MainActivity extends AppCompatActivity {
 
     Set<String> categories = new LinkedHashSet<>();
     categories.add("Tất cả");
-    for (Book b : library.books) if (!b.archived) categories.add(b.category);
+    for (Book book : library.books) {
+      if (book.archived) continue;
+      for (String part : book.category.split("[,;]")) {
+        String name = part.trim();
+        if (!name.isEmpty()) categories.add(name);
+      }
+    }
     if (!categories.contains(category)) {
       category = "Tất cả";
       viewModel.setCategory(category);
     }
-    for (String name : categories) {
-      Chip c = new Chip(this, null, com.google.android.material.R.attr.chipStyle);
-      c.setText(name);
-      c.setCheckable(true);
-      c.setEnsureMinTouchTargetSize(true);
-      c.setChecked(name.equals(category));
-      c.setOnClickListener(
-          v -> {
-            category = name;
-            viewModel.setCategory(category);
-            for (Chip other : categoryChipViews) {
-              other.setChecked(other.getText().toString().equals(category));
-            }
-            });
-      categoryChipViews.add(c);
-      filterChips.addView(c);
-    }
+    String[] names = categories.toArray(new String[0]);
+    Chip categoryChip = new Chip(this, null, com.google.android.material.R.attr.chipStyle);
+    categoryChip.setText(category.equals("Tất cả") ? "Thể loại" : category);
+    categoryChip.setMaxWidth(Math.round(180 * getResources().getDisplayMetrics().density));
+    categoryChip.setEllipsize(android.text.TextUtils.TruncateAt.END);
+    categoryChip.setCheckable(false);
+    categoryChip.setEnsureMinTouchTargetSize(true);
+    categoryChip.setOnClickListener(v -> new MaterialAlertDialogBuilder(this)
+        .setTitle("Chọn thể loại")
+        .setSingleChoiceItems(names, java.util.Arrays.asList(names).indexOf(category), (dialog, which) -> {
+          category = names[which];
+          categoryChip.setText(category.equals("Tất cả") ? "Thể loại" : category);
+          viewModel.setCategory(category);
+          dialog.dismiss();
+        }).setNegativeButton("Đóng", null).show());
+    filterChips.addView(categoryChip);
   }
 
   private void updateSortChipDisplay() {

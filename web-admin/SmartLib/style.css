@@ -164,6 +164,15 @@ tbody tr:hover { background: var(--container); }
 code { color: var(--muted); font-size: 12px; }
 dialog { width: min(470px, 92vw); padding: 26px; border: 1px solid var(--line); border-radius: 28px; background: var(--panel); color: var(--text); box-shadow: 0 20px 70px #0003; }
 dialog::backdrop { background: #0f151399; }
+#bookResults { display: grid; gap: 8px; max-height: 360px; overflow-y: auto; }
+.metadata-result { display: flex; width: 100%; align-items: center; gap: 12px; padding: 10px; border-radius: 16px; text-align: left; }
+.metadata-result > span { display: grid; gap: 3px; min-width: 0; }
+.metadata-result strong, .metadata-result span, .metadata-result small { overflow-wrap: anywhere; }
+.metadata-result small { line-height: 1.4; }
+.metadata-cover { display: grid; place-items: center; flex: 0 0 48px; width: 48px; height: 68px; overflow: hidden; border-radius: 8px; background: var(--container); }
+.metadata-cover img { width: 100%; height: 100%; object-fit: cover; }
+#bookSearchStatus { margin: 10px 0; color: var(--muted); }
+
 .actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 22px; }
 #toast { position: fixed; right: 22px; bottom: 22px; z-index: 5; display: none; max-width: min(520px, calc(100vw - 32px)); padding: 14px 18px; border-radius: 14px; background: var(--text); color: var(--bg); box-shadow: var(--shadow); }
 @media (max-width: 1000px) {

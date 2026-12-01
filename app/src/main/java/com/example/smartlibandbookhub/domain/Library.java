@@ -95,9 +95,17 @@ public final class Library {
     String q = normalize(query);
     for (Book b : books)
       if (!b.archived
-          && (category.equals("Tất cả") || b.category.equals(category))
+          && (category.equals("Tất cả") || matchesCategory(b.category, category))
           && normalize(b.title + " " + b.author + " " + b.isbn).contains(q)) result.add(b);
     return result;
+  }
+
+  private static boolean matchesCategory(String categories, String selected) {
+    if (categories == null) return false;
+    for (String category : categories.split("[,;]")) {
+      if (normalize(category).equals(normalize(selected))) return true;
+    }
+    return false;
   }
 
   public static String normalize(String s) {

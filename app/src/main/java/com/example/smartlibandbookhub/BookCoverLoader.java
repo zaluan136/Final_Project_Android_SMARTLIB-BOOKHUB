@@ -31,11 +31,13 @@ final class BookCoverLoader {
     view.setTag(url);
     view.setImageDrawable(null);
     view.setVisibility(View.GONE);
+    setFallbackVisible(view, true);
     if (url == null || !url.startsWith("https://")) return;
     Bitmap cached = CACHE.get(url);
     if (cached != null) {
       view.setImageBitmap(cached);
       view.setVisibility(View.VISIBLE);
+      setFallbackVisible(view, false);
       return;
     }
     WeakReference<ImageView> target = new WeakReference<>(view);
@@ -48,9 +50,18 @@ final class BookCoverLoader {
         if (image != null && url.equals(image.getTag())) {
           image.setImageBitmap(bitmap);
           image.setVisibility(View.VISIBLE);
+          setFallbackVisible(image, false);
         }
       });
     });
+  }
+
+  private static void setFallbackVisible(ImageView image, boolean visible) {
+    if (!(image.getParent() instanceof View)) return;
+    View parent = (View) image.getParent();
+    int id = image.getId() == R.id.book_cover_image ? R.id.book_cover : R.id.detail_cover;
+    View fallback = parent.findViewById(id);
+    if (fallback != null) fallback.setVisibility(visible ? View.VISIBLE : View.GONE);
   }
 
   private static Bitmap download(String url) {

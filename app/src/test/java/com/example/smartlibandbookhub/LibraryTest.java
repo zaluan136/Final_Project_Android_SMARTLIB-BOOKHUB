@@ -25,6 +25,14 @@ public class LibraryTest {
   }
 
   @Test
+  public void categoryFilterMatchesIndividualNormalizedCategories() {
+    s.book("1").category = "Văn học, Phiêu lưu; Thiếu nhi";
+    assertTrue(s.search("Nhà giả kim", "Phieu luu").contains(s.book("1")));
+    assertTrue(s.search("Nhà giả kim", "Thiếu nhi").contains(s.book("1")));
+    assertFalse(s.search("Nhà giả kim", "Khoa học").contains(s.book("1")));
+  }
+
+  @Test
   public void completeLifecyclePreservesInventory() {
     Loan l = reserve("a", "4");
     assertEquals(0, s.available("4"));

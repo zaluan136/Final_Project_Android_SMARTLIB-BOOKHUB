@@ -91,6 +91,15 @@
             android:layout_marginStart="8dp"
             android:text="@string/reader_role"
             android:textSize="12sp" />
+        <ImageButton
+            android:id="@+id/refresh_button"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/refresh_data"
+            android:padding="12dp"
+            android:src="@drawable/ic_refresh"
+            app:tint="?attr/colorOnSurfaceVariant" />
     </LinearLayout>
 
     <!-- Material 3 Expressive Pinned Filter & Sort Bar -->

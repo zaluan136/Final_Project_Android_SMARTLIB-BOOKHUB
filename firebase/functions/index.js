@@ -121,7 +121,8 @@ function bookFields(data) {
   return {
     title, author, copies, isbn: text(data.isbn), category: text(data.category),
     shelf: text(data.shelf), coverUrl, pageCount: P.integer(data.pageCount ?? 0, 0, 100000, 'Số trang'),
-    description: text(data.description, 4000)
+    description: text(data.description, 4000), publisher: text(data.publisher, 300),
+    publishedDate: text(data.publishedDate, 50), language: text(data.language, 50)
   };
 }
 
@@ -136,7 +137,8 @@ exports.adminLibrary = onCall({region:'asia-southeast1',maxInstances:5},async re
         const book = doc.data();
         return {id:doc.id,title:book.title||'',author:book.author||'',isbn:book.isbn||'',
           category:book.category||'',shelf:book.shelf||'',coverUrl:book.coverUrl||'',
-          pageCount:book.pageCount||0,description:book.description||'',
+          pageCount:book.pageCount||0,description:book.description||'',publisher:book.publisher||'',
+          publishedDate:book.publishedDate||'',language:book.language||'',
           copies:book.copies||0,available:book.available||0,archived:book.archived===true};
       });
       return {books};
@@ -229,6 +231,7 @@ async function mutate(user, data) {
     const copies = P.integer(data.copies, 1, 999, 'Số bản');
     const text = value => typeof value === 'string' ? value.trim().slice(0, 300) : '';
     const isbn = text(data.isbn), category = text(data.category), shelf = text(data.shelf);
+    const publisher = text(data.publisher), publishedDate = text(data.publishedDate), language = text(data.language);
     const description = typeof data.description === 'string' ? data.description.trim().slice(0, 4000) : '';
     const coverUrl = typeof data.coverUrl === 'string' ? data.coverUrl.trim() : '';
     P.ensure(coverUrl.length <= 2048, 'Đường dẫn ảnh bìa quá dài.');
@@ -246,7 +249,7 @@ async function mutate(user, data) {
       const cached = await tx.get(receipt);
       if (cached.exists) { P.ensure(cached.data().command === command, 'Mã yêu cầu đã được dùng cho thao tác khác.'); return cached.data().result; }
       const result = {bookId: bookRef.id};
-      tx.create(bookRef, {title, author, copies, available: copies, archived: false, shelf, category, isbn, coverUrl, pageCount, description, createdAt: FieldValue.serverTimestamp()});
+      tx.create(bookRef, {title, author, copies, available: copies, archived: false, shelf, category, isbn, coverUrl, pageCount, description, publisher, publishedDate, language, createdAt: FieldValue.serverTimestamp()});
       tx.create(receipt, {command, result, createdAt: FieldValue.serverTimestamp()});
       tx.create(db.collection('audit').doc(), {actorId: user.uid, command, bookId: bookRef.id, at: FieldValue.serverTimestamp()});
       return result;

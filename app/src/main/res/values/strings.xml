@@ -4,6 +4,8 @@
     <string name="brand_subtitle">Thư viện sách</string>
     <string name="search_hint">Tìm tên sách, tác giả hoặc ISBN…</string>
     <string name="clear_search">Xóa tìm kiếm</string>
+    <string name="refresh_data">Làm mới dữ liệu</string>
+    <string name="refresh_done">Đã cập nhật dữ liệu</string>
     <string name="explore">Khám phá</string>
     <string name="explore_welcome_label">THƯ VIỆN BOOKHUB</string>
     <string name="explore_welcome_title">Tìm cuốn sách tiếp theo của bạn</string>
@@ -60,6 +62,7 @@
     <string name="catalog_count">Danh mục sách (%1$d)</string>
     <string name="search_result_count">Kết quả tìm kiếm (%1$d)</string>
     <string name="book_category_shelf">%1$s · Kệ %2$s</string>
+    <string name="book_details">Chi tiết sách</string>
     <string name="book_about">Giới thiệu</string>
     <string name="book_information">Thông tin mượn</string>
     <string name="book_availability">Còn %1$d / %2$d bản</string>

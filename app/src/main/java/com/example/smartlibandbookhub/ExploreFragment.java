@@ -61,17 +61,11 @@ public final class ExploreFragment extends Fragment {
       displayedSort = sortValue;
       displayedAvailable = available;
       List<Library.Book> books = viewModel.getFilteredBooks(state.query, state.category, available, sort);
-      TextView first = header.findViewById(R.id.explore_first_book);
-      first.setText(books.isEmpty() ? "" : books.get(0).title);
       ((TextView) header.findViewById(R.id.explore_count)).setText(getString(
           state.query.isEmpty() ? R.string.catalog_count : R.string.search_result_count, books.size()));
-      header.findViewById(R.id.explore_welcome).setVisibility(
-          state.query.isEmpty() && "Tất cả".equals(state.category) && !available && !books.isEmpty()
-              ? View.VISIBLE : View.GONE);
       header.findViewById(R.id.explore_empty).setVisibility(books.isEmpty() ? View.VISIBLE : View.GONE);
       if (newAdapter) {
-        BookDialogs dialogs = new BookDialogs(requireContext(), state.library, state.role,
-            viewModel, activity::confirm);
+        BookDialogs dialogs = new BookDialogs(requireContext(), state.library, state.role);
         adapter = new LibraryListAdapter(requireContext(), header, state.library,
             new LibraryListAdapter.Listener() {
               @Override public void onBookClick(Library.Book book) { dialogs.showDetails(book); }
