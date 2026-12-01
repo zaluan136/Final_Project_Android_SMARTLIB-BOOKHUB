@@ -335,11 +335,15 @@ public final class MainActivity extends AppCompatActivity {
     sortChip.setChipIconResource(R.drawable.ic_sort);
     sortChip.setChipIconTintResource(R.color.muted);
     sortChip.setChipIconVisible(true);
-    sortChip.setCheckable(false);
+    sortChip.setCheckable(true);
+    sortChip.setChecked(sortBy != SortBy.DEFAULT);
     sortChip.setEnsureMinTouchTargetSize(true);
+    sortChip.setMaxWidth(Math.round(180 * getResources().getDisplayMetrics().density));
+    sortChip.setEllipsize(android.text.TextUtils.TruncateAt.END);
     updateSortChipDisplay();
     sortChip.setOnClickListener(
         v -> {
+          sortChip.setChecked(sortBy != SortBy.DEFAULT);
           String[] labels = new String[SortBy.values().length];
           for (int i = 0; i < SortBy.values().length; i++) labels[i] = SortBy.values()[i].label;
           new MaterialAlertDialogBuilder(this)
@@ -361,6 +365,7 @@ public final class MainActivity extends AppCompatActivity {
     availChip = new Chip(this, null, com.google.android.material.R.attr.chipStyle);
     availChip.setText(R.string.only_available);
     availChip.setCheckable(true);
+    availChip.setEnsureMinTouchTargetSize(true);
     availChip.setChecked(onlyAvailable);
     availChip.setOnClickListener(
         v -> {
@@ -382,28 +387,54 @@ public final class MainActivity extends AppCompatActivity {
       category = "Tất cả";
       viewModel.setCategory(category);
     }
-    String[] names = categories.toArray(new String[0]);
+    java.util.List<String> sortedCategories = new java.util.ArrayList<>(categories);
+    sortedCategories.remove("Tất cả");
+    java.text.Collator collator = java.text.Collator.getInstance(new java.util.Locale("vi", "VN"));
+    sortedCategories.sort(collator);
+    sortedCategories.add(0, "Tất cả");
+    String[] names = sortedCategories.toArray(new String[0]);
     Chip categoryChip = new Chip(this, null, com.google.android.material.R.attr.chipStyle);
     categoryChip.setText(category.equals("Tất cả") ? "Thể loại" : category);
     categoryChip.setMaxWidth(Math.round(180 * getResources().getDisplayMetrics().density));
     categoryChip.setEllipsize(android.text.TextUtils.TruncateAt.END);
-    categoryChip.setCheckable(false);
+    categoryChip.setCheckable(true);
+    categoryChip.setChecked(!category.equals("Tất cả"));
     categoryChip.setEnsureMinTouchTargetSize(true);
-    categoryChip.setOnClickListener(v -> new MaterialAlertDialogBuilder(this)
+    categoryChip.setOnClickListener(v -> {
+      categoryChip.setChecked(!category.equals("Tất cả"));
+      new MaterialAlertDialogBuilder(this)
         .setTitle("Chọn thể loại")
         .setSingleChoiceItems(names, java.util.Arrays.asList(names).indexOf(category), (dialog, which) -> {
           category = names[which];
           categoryChip.setText(category.equals("Tất cả") ? "Thể loại" : category);
           viewModel.setCategory(category);
           dialog.dismiss();
-        }).setNegativeButton("Đóng", null).show());
+        }).setNegativeButton("Đóng", null).show();
+    });
     filterChips.addView(categoryChip);
+
+    if (onlyAvailable || !category.equals("Tất cả") || sortBy != SortBy.DEFAULT) {
+      Chip resetChip = new Chip(this, null, com.google.android.material.R.attr.chipStyle);
+      resetChip.setText(R.string.clear_filters);
+      resetChip.setCheckable(false);
+      resetChip.setEnsureMinTouchTargetSize(true);
+      resetChip.setOnClickListener(v -> {
+        onlyAvailable = false;
+        category = "Tất cả";
+        sortBy = SortBy.DEFAULT;
+        viewModel.setOnlyAvailable(false);
+        viewModel.setCategory(category);
+        viewModel.setSortBy(sortBy);
+      });
+      filterChips.addView(resetChip);
+    }
   }
 
   private void updateSortChipDisplay() {
     if (sortChip == null) return;
     sortChip.setText(sortBy == SortBy.DEFAULT ? getString(R.string.sort)
         : getString(R.string.sort_selected, sortBy.label));
+    sortChip.setChecked(sortBy != SortBy.DEFAULT);
   }
 
   void addBook() {

@@ -49,7 +49,7 @@ final class LoanRowBinder {
         + (loan.status == Status.RETURNED ? "ghi nhận: " : "tạm tính: ") + LibraryFormat.money(fine) : "");
     MaterialButton action = row.findViewById(R.id.loan_action);
     action.setVisibility(View.VISIBLE);
-    if (desk && loan.status == Status.RESERVED) {
+    if (desk && loan.status == Status.RESERVED && loan.pickupDay == today) {
       action.setText("Xác nhận bàn giao");
       action.setOnClickListener(v -> confirmation.confirm("Bàn giao “" + book.title + "” cho độc giả?",
           () -> viewModel.checkout(role, loan.id, LibraryFormat.today())));
@@ -77,7 +77,7 @@ final class LoanRowBinder {
   static String status(Loan l, long today) {
     switch (l.status) {
       case RESERVED:
-        return l.pickupDay > today ? "ĐÃ ĐẶT LỊCH" : "SẴN SÀNG NHẬN";
+        return l.pickupDay < today ? "QUÁ NGÀY NHẬN" : l.pickupDay > today ? "ĐÃ ĐẶT LỊCH" : "SẴN SÀNG NHẬN";
       case WAITING:
         return "ĐANG CHỜ CÓ SÁCH";
       case BORROWED:

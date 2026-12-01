@@ -246,6 +246,7 @@ public class LibraryTest {
     Loan loan = s.reserve(Role.READER, "a", "1", DAY + 1, DAY);
     assertEquals("ĐÃ ĐẶT LỊCH", LoanRowBinder.status(loan, DAY));
     assertEquals("SẴN SÀNG NHẬN", LoanRowBinder.status(loan, DAY + 1));
+    assertEquals("QUÁ NGÀY NHẬN", LoanRowBinder.status(loan, DAY + 2));
   }
 
   @Test

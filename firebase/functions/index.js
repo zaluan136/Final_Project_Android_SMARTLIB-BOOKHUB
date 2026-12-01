@@ -189,8 +189,20 @@ exports.adminLibrary = onCall({region:'asia-southeast1',maxInstances:5},async re
     if (data.action === 'archiveBook') {
       const bookId = id(data.id);
       const archived = data.archived === true;
-      await db.collection('books').doc(bookId).update({archived,updatedAt:FieldValue.serverTimestamp()});
-      await db.collection('audit').add({actorId:user.uid,action:archived?'archiveBook':'restoreBook',bookId,at:FieldValue.serverTimestamp()});
+      const bookRef = db.collection('books').doc(bookId);
+      const auditRef = db.collection('audit').doc();
+      await db.runTransaction(async tx => {
+        const snapshot = await tx.get(bookRef);
+        P.ensure(snapshot.exists, 'Không tìm thấy sách.');
+        const book = snapshot.data();
+        if (archived) {
+          P.integer(book.copies, 1, 999, 'Số bản');
+          P.integer(book.available, 0, book.copies, 'Tồn kho');
+          P.ensure(book.available === book.copies, 'Không thể lưu trữ sách đang được đặt hoặc mượn.');
+        }
+        tx.update(bookRef, {archived,updatedAt:FieldValue.serverTimestamp()});
+        tx.create(auditRef, {actorId:user.uid,action:archived?'archiveBook':'restoreBook',bookId,at:FieldValue.serverTimestamp()});
+      });
       return {success:true};
     }
     if (data.action === 'checkoutLoan' || data.action === 'returnLoan') {

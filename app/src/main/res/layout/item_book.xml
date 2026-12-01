@@ -45,13 +45,12 @@
                     android:textColor="?attr/colorOnPrimaryContainer"
                     android:textSize="12sp"
                     android:textStyle="bold" />
-                <com.google.android.material.imageview.ShapeableImageView
-                    app:shapeAppearanceOverlay="@style/ShapeAppearance.BookHub.MediumComponent"
+                <ImageView
                     android:id="@+id/book_cover_image"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:contentDescription="@string/cover"
-                    android:background="@drawable/detail_cover_background"
+                    android:background="?attr/colorSurface"
                     android:scaleType="fitCenter"
                     android:visibility="gone" />
             </FrameLayout>

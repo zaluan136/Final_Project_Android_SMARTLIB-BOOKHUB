@@ -20,6 +20,7 @@
     <string name="sort">Sắp xếp</string>
     <string name="sort_selected">Sắp xếp: %1$s</string>
     <string name="only_available">Có sẵn</string>
+    <string name="clear_filters">Xóa bộ lọc</string>
     <string name="team_credit">524H0098 - Nguyễn Hòa Khang\n524H0109 - Lý Gia Luân</string>
     <string name="library_information">Thông tin thư viện</string>
     <string name="login_brand">BOOKHUB</string>

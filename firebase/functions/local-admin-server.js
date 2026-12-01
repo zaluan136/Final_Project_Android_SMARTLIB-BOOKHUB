@@ -2,10 +2,11 @@
 const http = require('node:http');
 const {getAuth} = require('firebase-admin/auth');
 const functions = require('./index');
+const {searchHardcover} = require('./hardcover');
 
 const port = Number(process.env.LOCAL_ADMIN_PORT || 4174);
 const origins = new Set(['http://localhost:5173', 'http://127.0.0.1:5173']);
-const methods = new Set(['adminLibrary', 'adminUsers', 'bookhub', 'bootstrapInitialAdmin']);
+const methods = new Set(['adminLibrary', 'adminUsers', 'bookhub', 'bootstrapInitialAdmin', 'hardcoverSearch']);
 
 function send(res, status, body, origin) {
   const headers = {'Content-Type':'application/json; charset=utf-8', 'Cache-Control':'no-store',
@@ -34,6 +35,24 @@ async function handle(req, res) {
       if (raw.length > 65536) return send(res, 413, {error:'Dữ liệu quá lớn.'}, origin);
     }
     const data = JSON.parse(raw || '{}');
+    if (name === 'hardcoverSearch') {
+      if (token.email_verified !== true || !['admin', 'librarian'].includes(token.role)) {
+        return send(res, 403, {error:'Cần tài khoản nhân viên đã xác minh email.'}, origin);
+      }
+      try {
+        const result = await searchHardcover(data.query, process.env.HARDCOVER_API_TOKEN);
+        return send(res, 200, {result}, origin);
+      } catch (error) {
+        const message = !process.env.HARDCOVER_API_TOKEN?.trim()
+          ? 'Backend chưa nhận HARDCOVER_API_TOKEN. Hãy khởi động lại backend sau khi cấu hình.'
+          : /HTTP (401|403)/.test(error.message)
+            ? 'Token Hardcover không hợp lệ hoặc đã hết hạn.'
+            : /HTTP 429/.test(error.message)
+              ? 'Hardcover đang giới hạn yêu cầu. Vui lòng thử lại sau.'
+              : 'Không lấy được dữ liệu Hardcover. Kiểm tra kết nối và thử lại.';
+        return send(res, 503, {error:message}, origin);
+      }
+    }
     const result = await functions[name].run({auth:{uid:token.uid,token},data});
     return send(res, 200, {result}, origin);
   } catch (error) {

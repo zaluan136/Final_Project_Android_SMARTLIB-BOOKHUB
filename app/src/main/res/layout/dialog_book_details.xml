@@ -24,7 +24,7 @@
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="156dp"
                 android:layout_height="220dp"
-                app:cardCornerRadius="12dp"
+                app:cardCornerRadius="2dp"
                 app:cardElevation="6dp"
                 app:strokeWidth="0dp">
                 <FrameLayout
@@ -42,15 +42,14 @@
                         android:maxLines="5"
                         android:padding="16dp"
                         android:textColor="?attr/colorOnPrimaryContainer" />
-                    <com.google.android.material.imageview.ShapeableImageView
+                    <ImageView
                         android:id="@+id/detail_cover_image"
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
-                        android:background="@drawable/detail_cover_background"
+                        android:background="?attr/colorSurface"
                         android:contentDescription="@string/cover"
                         android:scaleType="fitCenter"
-                        android:visibility="gone"
-                        app:shapeAppearanceOverlay="@style/ShapeAppearance.BookHub.MediumComponent" />
+                        android:visibility="gone" />
                 </FrameLayout>
             </com.google.android.material.card.MaterialCardView>
 

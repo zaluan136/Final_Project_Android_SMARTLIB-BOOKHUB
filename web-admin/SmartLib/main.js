@@ -1,5 +1,6 @@
-﻿import { analyticsReady, auth, secondaryAuth } from "./firebase.js";
+﻿import { analyticsReady, auth, db, secondaryAuth } from "./firebase.js";
 import { createUserWithEmailAndPassword, onAuthStateChanged, sendEmailVerification, signInWithEmailAndPassword, signOut } from "firebase/auth";
+import { collection, doc, getDocFromServer, getDocsFromServer, limit, query as firestoreQuery } from "firebase/firestore";
 
 void analyticsReady;
 const initialAdminUid = "edm47evBHnWIO4BgcU5sjrNL0323";
@@ -21,6 +22,7 @@ const localCall = name => async (data = {}) => {
 const bootstrapInitialAdmin = localCall("bootstrapInitialAdmin");
 const adminUsersCall = localCall("adminUsers");
 const adminLibraryCall = localCall("adminLibrary");
+const hardcoverSearch = localCall("hardcoverSearch");
 const $ = (id) => document.getElementById(id);
 const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -43,19 +45,33 @@ async function localAdminRequest(path, options = {}) {
   const body = options.body ? JSON.parse(options.body) : {};
   let response;
   if (path === "/admin/books" && method === "GET") {
-    response = await adminLibraryCall({action:"listBooks"});
+    const snapshot = await getDocsFromServer(firestoreQuery(collection(db, "books"), limit(500)));
+    return {books:snapshot.docs.map(item => ({...item.data(), id:item.id}))};
   } else if (path === "/admin/books" && method === "POST") {
     response = await adminLibraryCall({action:"saveBook",id:body.id,book:body,requestId:body.requestId || crypto.randomUUID()});
   } else if (path === "/admin/books/archive" && method === "POST") {
     response = await adminLibraryCall({action:"archiveBook",id:body.id,archived:body.archived});
   } else if (path === "/admin/loans" && method === "GET") {
-    response = await adminLibraryCall({action:"listLoans"});
+    const [loanSnapshot, readerSnapshot] = await Promise.all([
+      getDocsFromServer(firestoreQuery(collection(db, "loans"), limit(500))),
+      getDocsFromServer(firestoreQuery(collection(db, "readers"), limit(500)))
+    ]);
+    const readers = new Map(readerSnapshot.docs.map(item => [item.id, item.data()]));
+    const loans = loanSnapshot.docs.map(item => {
+      const loan = item.data(), reader = readers.get(loan.readerId) || {};
+      return {...loan, id:item.id, readerEmail:reader.email || "",
+        readerName:reader.displayName || reader.name || reader.email || "",
+        createdAtMillis:loan.createdAt?.toMillis?.() || 0};
+    }).sort((a, b) => b.createdAtMillis - a.createdAtMillis);
+    return {loans};
   } else if (path === "/admin/loans/return" && method === "POST") {
     response = await adminLibraryCall({action:"returnLoan",loanId:body.loanId,requestId:crypto.randomUUID()});
   } else if (path === "/admin/loans/checkout" && method === "POST") {
     response = await adminLibraryCall({action:"checkoutLoan",loanId:body.loanId,requestId:crypto.randomUUID()});
   } else if (path === "/admin/settings" && method === "GET") {
-    response = await adminLibraryCall({action:"getSettings"});
+    const snapshot = await getDocFromServer(doc(db, "settings", "library"));
+    return {settings:snapshot.exists() ? snapshot.data() :
+      {maxLoans:3, loanDays:14, renewalDays:7, maxRenewals:1, dailyFine:3000}};
   } else if (path === "/admin/settings" && method === "POST") {
     response = await adminLibraryCall({action:"saveSettings",settings:body});
   } else if (path.startsWith("/admin/users") && method === "GET") {
@@ -96,7 +112,7 @@ async function openPage(page){
       let rows;
       if(page==="books"){
         allBooks = items;
-        rows=items.map(x=>'<tr class="'+(x.archived?'archived-row':'')+'"><td><div class="book-list-item"><span class="book-thumb" data-book-cover="'+escapeHtml(x.id)+'" aria-label="Chưa có ảnh bìa">▤</span><button class="book-title" onclick="showBookDetails(\''+escapeHtml(x.id)+'\')">'+escapeHtml(x.title)+'</button></div></td><td>'+escapeHtml(x.author)+'</td><td>'+escapeHtml(x.category||"—")+'</td><td>'+escapeHtml(x.shelf||"—")+'</td><td>'+x.available+' / '+x.copies+'</td><td><span class="pill '+(x.archived?'warn':'')+'">'+(x.archived?'Đã lưu trữ':'Đang sử dụng')+'</span></td><td><button onclick="editBook(\''+escapeHtml(x.id)+'\')">Sửa</button> <button onclick="archiveBook(\''+escapeHtml(x.id)+'\','+(!x.archived)+')">'+(x.archived?'Khôi phục':'Lưu trữ')+'</button></td></tr>').join("");
+        rows=items.map(x=>'<article class="catalog-book"><div class="catalog-main"><span class="book-thumb" data-book-cover="'+escapeHtml(x.id)+'" aria-label="Chưa có ảnh bìa">▤</span><div class="catalog-info"><button class="book-title" onclick="showBookDetails(\''+escapeHtml(x.id)+'\')">'+escapeHtml(x.title||"Không có tên")+'</button><p>'+escapeHtml(x.author||"Chưa có tác giả")+'</p><p class="catalog-meta">'+escapeHtml(x.category||"Chưa có thể loại")+' · Kệ: '+escapeHtml(x.shelf||"—")+'</p><div class="catalog-status"><span class="pill '+(x.archived?'warn':'')+'">'+(x.archived?'Đã lưu trữ':'Đang sử dụng')+'</span><span>Có sẵn: '+escapeHtml(x.available)+' / '+escapeHtml(x.copies)+'</span></div></div></div><div class="catalog-actions"><button onclick="editBook(\''+escapeHtml(x.id)+'\')">Sửa</button><button onclick="archiveBook(\''+escapeHtml(x.id)+'\','+(!x.archived)+')">'+(x.archived?'Khôi phục':'Lưu trữ')+'</button></div></article>').join("");
       }else{
         const today=Math.floor((Date.now()+7*3600000)/86400000);
         rows=items.map(x=>{
@@ -108,7 +124,10 @@ async function openPage(page){
           return '<tr><td>'+escapeHtml(x.title||"—")+'</td><td>'+escapeHtml(x.readerName||x.readerId||"—")+'<small class="table-sub">'+escapeHtml(x.readerEmail||"")+'</small></td><td>'+created+'</td><td>'+pickup+'</td><td>'+due+'</td><td><span class="pill '+(late?"warn":"")+'">'+(late?"Quá hạn":escapeHtml(x.status||"—"))+'</span></td><td>'+action+'</td></tr>';
         }).join("");
       }
-      $("content").innerHTML='<section class="card"><div class="toolbar"><h2>'+ (page==="books"?"Danh mục sách":"Phiếu mượn và trả")+'</h2>'+(page==="books"?'<button class="primary" onclick="addBook()">＋ Thêm sách</button>':'')+'<button id="refreshData">↻ Làm mới</button></div><div class="scroll"><table><thead><tr>'+headers.map(x=>'<th>'+x+'</th>').join("")+(page==="loans"?"<th>Thao tác</th>":"")+'</tr></thead><tbody>'+(rows||'<tr><td colspan="7" class="empty">Chưa có dữ liệu</td></tr>')+'</tbody></table></div></section>';
+      const list = page === "books"
+        ? '<div class="catalog-grid">'+(rows||'<p class="empty">Chưa có sách. Chọn Thêm sách để bắt đầu.</p>')+'</div>'
+        : '<div class="scroll"><table><thead><tr>'+headers.map(x=>'<th>'+x+'</th>').join("")+'<th>Thao tác</th></tr></thead><tbody>'+(rows||'<tr><td colspan="7" class="empty">Chưa có dữ liệu</td></tr>')+'</tbody></table></div>';
+      $("content").innerHTML='<section class="card"><div class="toolbar"><h2>'+ (page==="books"?"Danh mục sách":"Phiếu mượn và trả")+'</h2>'+(page==="books"?'<button class="primary" onclick="addBook()">＋ Thêm sách</button>':'')+'<button id="refreshData">↻ Làm mới</button></div>'+list+'</section>';
       if (page === "books") {
         $("content").querySelectorAll("[data-book-cover]").forEach(cover => {
           const book = allBooks.find(item => item.id === cover.dataset.bookCover);
@@ -263,11 +282,15 @@ function openBookDialog(book = null) {
     const google = 'https://www.googleapis.com/books/v1/volumes?q=' + encodeURIComponent(query) + '&maxResults=30&projection=full';
     const open = 'https://openlibrary.org/search.json?q=' + encodeURIComponent(term)
         + '&lang=vi&limit=15&fields=key,title,author_name,subject,editions,editions.key,editions.title,editions.isbn,editions.publisher,editions.publish_date,editions.number_of_pages,editions.language,editions.cover_i';
-    const [vietnamese, english, openLibrary] = await Promise.allSettled([
-      fetchJson(google + '&langRestrict=vi'), fetchJson(google + '&langRestrict=en'), fetchJson(open)
+    const [hardcover, vietnamese, english, openLibrary] = await Promise.allSettled([
+      hardcoverSearch({query: term}), fetchJson(google + '&langRestrict=vi'),
+      fetchJson(google + '&langRestrict=en'), fetchJson(open)
     ]);
     if (version !== searchVersion || !dialog.isConnected) return;
     const entries = [], seen = new Set();
+    if (hardcover.status === 'fulfilled' && Array.isArray(hardcover.value.data)) {
+      entries.push(...hardcover.value.data);
+    }
     const addGoogle = result => {
       if (result.status !== 'fulfilled') return;
       for (const item of result.value.items || []) {
@@ -305,7 +328,9 @@ function openBookDialog(book = null) {
           : 'Không tìm thấy ấn bản. Thử ISBN hoặc tên sách khác; có thể nhập thủ công.';
       return;
     }
-    status.textContent = 'Chọn đúng ấn bản tiếng Việt hoặc tiếng Anh; một số kết quả chưa xác định ngôn ngữ.';
+    status.textContent = hardcover.status === 'rejected'
+        ? 'Hardcover: ' + (hardcover.reason?.message || 'Không kết nối được') + ' Đang hiển thị nguồn khác.'
+        : 'Hardcover: ' + (hardcover.value.data?.length || 0) + ' kết quả. Chọn đúng ấn bản tiếng Việt hoặc tiếng Anh.';
     for (const entry of entries) {
       const info = entry.info;
       const identifiers = info.industryIdentifiers || [];

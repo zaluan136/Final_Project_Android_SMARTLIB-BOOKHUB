@@ -41,6 +41,7 @@ Mở PowerShell thứ nhất tại thư mục project (thay đường dẫn key 
 
 ```powershell
 $env:GOOGLE_CLOUD_PROJECT="smartlib-bookhub"
+$env:HARDCOVER_API_TOKEN = [System.Net.NetworkCredential]::new("", (Read-Host "Hardcover API token" -AsSecureString)).Password
 $env:GOOGLE_APPLICATION_CREDENTIALS="C:\Users\Luan\Downloads\smartlib-bookhub-firebase-adminsdk-fbsvc-c64819498d.json"
 cd firebase\functions
 npm.cmd install
