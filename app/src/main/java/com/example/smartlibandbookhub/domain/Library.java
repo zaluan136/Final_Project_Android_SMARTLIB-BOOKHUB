@@ -6,7 +6,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
-/** Local demonstration rules. Role selection is NOT authentication. Dates are epoch days. */
+/**
+ * Local demonstration rules. Role selection is NOT authentication. Dates are
+ * epoch days.
+ */
 public final class Library {
   public enum Role {
     READER,
@@ -71,18 +74,23 @@ public final class Library {
   }
 
   public Book book(String id) {
-    for (Book b : books) if (b.id.equals(id)) return b;
+    for (Book b : books)
+      if (b.id.equals(id))
+        return b;
     throw new IllegalArgumentException("Không tìm thấy sách.");
   }
 
   public Loan loan(String id) {
-    for (Loan l : loans) if (l.id.equals(id)) return l;
+    for (Loan l : loans)
+      if (l.id.equals(id))
+        return l;
     throw new IllegalArgumentException("Không tìm thấy phiếu mượn.");
   }
 
   public int available(String id) {
     Book book = book(id);
-    if (book.serverAvailable >= 0) return book.serverAvailable;
+    if (book.serverAvailable >= 0)
+      return book.serverAvailable;
     int used = 0;
     for (Loan l : loans)
       if (l.bookId.equals(id) && (l.status == Status.RESERVED || l.status == Status.BORROWED))
@@ -96,14 +104,17 @@ public final class Library {
     for (Book b : books)
       if (!b.archived
           && (category.equals("Tất cả") || matchesCategory(b.category, category))
-          && normalize(b.title + " " + b.author + " " + b.isbn).contains(q)) result.add(b);
+          && normalize(b.title + " " + b.author + " " + b.isbn).contains(q))
+        result.add(b);
     return result;
   }
 
   private static boolean matchesCategory(String categories, String selected) {
-    if (categories == null) return false;
+    if (categories == null)
+      return false;
     for (String category : categories.split("[,;]")) {
-      if (normalize(category).equals(normalize(selected))) return true;
+      if (normalize(category).equals(normalize(selected)))
+        return true;
     }
     return false;
   }
@@ -186,7 +197,8 @@ public final class Library {
   }
 
   public long fine(Loan l, long today) {
-    if (l.status != Status.BORROWED && l.status != Status.RETURNED) return 0;
+    if (l.status != Status.BORROWED && l.status != Status.RETURNED)
+      return 0;
     return Math.max(0, (l.status == Status.RETURNED ? l.returnDay : today) - l.dueDay)
         * l.finePerDay;
   }
@@ -195,7 +207,8 @@ public final class Library {
     for (Loan l : loans)
       if ((l.status == Status.RESERVED || l.status == Status.WAITING) && l.pickupDay < today)
         l.status = Status.EXPIRED;
-    for (Book b : books) promote(b.id, today);
+    for (Book b : books)
+      promote(b.id, today);
   }
 
   private void promote(String bookId, long today) {
@@ -203,7 +216,8 @@ public final class Library {
       if (l.bookId.equals(bookId)
           && l.status == Status.WAITING
           && l.pickupDay >= today
-          && available(bookId) > 0) l.status = Status.RESERVED;
+          && available(bookId) > 0)
+        l.status = Status.RESERVED;
   }
 
   public void saveBook(Role role, Book b, long today) {
@@ -227,12 +241,15 @@ public final class Library {
       require(
           other.id.equals(b.id) || !other.isbn.equals(b.isbn), "ISBN đã tồn tại trong danh mục.");
     int index = -1;
-    for (int i = 0; i < books.size(); i++) if (books.get(i).id.equals(b.id)) index = i;
+    for (int i = 0; i < books.size(); i++)
+      if (books.get(i).id.equals(b.id))
+        index = i;
     if (index >= 0) {
       int used = books.get(index).copies - available(b.id);
       require(b.copies >= used, "Số bản không được ít hơn số đang giữ/mượn.");
       books.set(index, b);
-    } else books.add(b);
+    } else
+      books.add(b);
     promote(b.id, today);
   }
 
@@ -265,9 +282,11 @@ public final class Library {
   }
 
   public static boolean validIsbn(String s) {
-    if (s == null || !s.matches("97[89][0-9]{10}")) return false;
+    if (s == null || !s.matches("97[89][0-9]{10}"))
+      return false;
     int sum = 0;
-    for (int i = 0; i < 13; i++) sum += (s.charAt(i) - '0') * (i % 2 == 0 ? 1 : 3);
+    for (int i = 0; i < 13; i++)
+      sum += (s.charAt(i) - '0') * (i % 2 == 0 ? 1 : 3);
     return sum % 10 == 0;
   }
 
@@ -277,7 +296,8 @@ public final class Library {
   }
 
   private static void require(boolean ok, String message) {
-    if (!ok) throw new IllegalArgumentException(message);
+    if (!ok)
+      throw new IllegalArgumentException(message);
   }
 
   public static Library demo() {

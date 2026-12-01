@@ -38,7 +38,8 @@ public final class FirebaseLibrarySource implements LibraryDataSource {
       QuerySnapshot page = Tasks.await((cursor == null ? query : query.startAfter(cursor)).get(Source.SERVER));
       List<DocumentSnapshot> batch = page.getDocuments();
       documents.addAll(batch);
-      if (batch.size() < 100) return documents;
+      if (batch.size() < 100)
+        return documents;
       cursor = batch.get(batch.size() - 1);
     }
   }
@@ -46,8 +47,10 @@ public final class FirebaseLibrarySource implements LibraryDataSource {
   @Override
   public Library read(long today) throws Exception {
     FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
-    if (user == null) throw new IllegalStateException("Vui lòng đăng nhập để sử dụng thư viện.");
-    if (!user.isEmailVerified()) throw new IllegalStateException("Vui lòng xác minh email để tiếp tục.");
+    if (user == null)
+      throw new IllegalStateException("Vui lòng đăng nhập để sử dụng thư viện.");
+    if (!user.isEmailVerified())
+      throw new IllegalStateException("Vui lòng xác minh email để tiếp tục.");
     Object claim = Tasks.await(user.getIdToken(true)).getClaims().get("role");
     boolean staff = "admin".equals(claim) || "librarian".equals(claim);
     Library library = new Library();
@@ -76,22 +79,27 @@ public final class FirebaseLibrarySource implements LibraryDataSource {
       bookIds.add(book.id);
     }
     Query query = database.collection("loans");
-    if (!staff) query = query.whereEqualTo("readerId", user.getUid());
+    if (!staff)
+      query = query.whereEqualTo("readerId", user.getUid());
     for (DocumentSnapshot document : readAll(query)) {
       Library.Loan loan = new Library.Loan();
       loan.id = document.getId();
       loan.bookId = text(document, "bookId");
       String readerId = text(document, "readerId");
       loan.readerId = user.getUid().equals(readerId) ? Library.READER_ID : readerId;
-      try { loan.status = Library.Status.valueOf(text(document, "status")); }
-      catch (IllegalArgumentException ignored) { continue; }
+      try {
+        loan.status = Library.Status.valueOf(text(document, "status"));
+      } catch (IllegalArgumentException ignored) {
+        continue;
+      }
       loan.pickupDay = number(document, "pickupDay");
       loan.dueDay = number(document, "dueDay");
       loan.returnDay = number(document, "returnDay");
       loan.finePerDay = number(document, "finePerDay");
       loan.renewals = (int) number(document, "renewals");
       if (!loan.bookId.isEmpty() && bookIds.add(loan.bookId)) {
-        Library.Book placeholder = new Library.Book(loan.bookId, text(document, "title"), "", "", "", "", "", 0, 0xFF20695C);
+        Library.Book placeholder = new Library.Book(loan.bookId, text(document, "title"), "", "", "", "", "", 0,
+            0xFF20695C);
         placeholder.archived = true;
         library.books.add(placeholder);
       }
@@ -105,7 +113,8 @@ public final class FirebaseLibrarySource implements LibraryDataSource {
     try {
       Tasks.await(commands.command(data));
     } catch (java.util.concurrent.ExecutionException error) {
-      if (error.getCause() instanceof Exception) throw (Exception) error.getCause();
+      if (error.getCause() instanceof Exception)
+        throw (Exception) error.getCause();
       throw error;
     }
   }

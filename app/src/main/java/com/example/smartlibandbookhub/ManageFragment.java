@@ -39,9 +39,11 @@ public final class ManageFragment extends Fragment {
     MainActivity activity = (MainActivity) requireActivity();
     LibraryViewModel viewModel = activity.libraryViewModel();
     viewModel.getState().observe(getViewLifecycleOwner(), state -> {
-      if (state.library == null) return;
+      if (state.library == null)
+        return;
       header.findViewById(R.id.manage_add_book).setEnabled(!state.loading);
-      if (displayedLibrary == state.library && displayedRole == state.role) return;
+      if (displayedLibrary == state.library && displayedRole == state.role)
+        return;
       displayedLibrary = state.library;
       displayedRole = state.role;
       Library library = state.library;
@@ -59,22 +61,30 @@ public final class ManageFragment extends Fragment {
           }
         }
         for (Library.Loan loan : library.loans) {
-          if (loan.status == Library.Status.BORROWED) borrowed++;
-          if (loan.status == Library.Status.WAITING) waiting++;
-          if (loan.status == Library.Status.RETURNED) fees += library.fine(loan, LibraryFormat.today());
+          if (loan.status == Library.Status.BORROWED)
+            borrowed++;
+          if (loan.status == Library.Status.WAITING)
+            waiting++;
+          if (loan.status == Library.Status.RETURNED)
+            fees += library.fine(loan, LibraryFormat.today());
         }
         ((TextView) header.findViewById(R.id.manage_summary)).setText(
             getString(R.string.library_overview_details, total, available, borrowed, waiting));
         ((TextView) header.findViewById(R.id.manage_fees)).setText(
             getString(R.string.recorded_fees, LibraryFormat.money(fees)));
-        for (int i = library.loans.size() - 1; i >= 0; i--) entries.add(library.loans.get(i));
+        for (int i = library.loans.size() - 1; i >= 0; i--)
+          entries.add(library.loans.get(i));
         header.findViewById(R.id.manage_empty).setVisibility(entries.isEmpty() ? View.VISIBLE : View.GONE);
       }
       LoanRowBinder binder = new LoanRowBinder(library, state.role, viewModel, activity::confirm);
       LibraryListAdapter adapter = new LibraryListAdapter(requireContext(), header, library,
           new LibraryListAdapter.Listener() {
-            @Override public void onBookClick(Library.Book book) {}
-            @Override public void bindLoan(View row, Library.Loan loan, boolean desk) {
+            @Override
+            public void onBookClick(Library.Book book) {
+            }
+
+            @Override
+            public void bindLoan(View row, Library.Loan loan, boolean desk) {
               binder.bindLoan(row, loan, desk);
             }
           });

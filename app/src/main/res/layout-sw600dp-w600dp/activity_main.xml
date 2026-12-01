@@ -42,8 +42,8 @@
 
                 <EditText
                     android:id="@+id/search_input"
-                android:minHeight="48dp"
-                android:paddingVertical="12dp"
+                    android:minHeight="48dp"
+                    android:paddingVertical="12dp"
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
                     android:layout_weight="1"
@@ -91,15 +91,15 @@
                 android:layout_marginStart="8dp"
                 android:text="@string/reader_role"
                 android:textSize="12sp" />
-        <ImageButton
-            android:id="@+id/refresh_button"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/refresh_data"
-            android:padding="12dp"
-            android:src="@drawable/ic_refresh"
-            app:tint="?attr/colorOnSurfaceVariant" />
+            <ImageButton
+                android:id="@+id/refresh_button"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/refresh_data"
+                android:padding="12dp"
+                android:src="@drawable/ic_refresh"
+                app:tint="?attr/colorOnSurfaceVariant" />
         </LinearLayout>
 
         <!-- Pinned Filter & Sort Bar -->

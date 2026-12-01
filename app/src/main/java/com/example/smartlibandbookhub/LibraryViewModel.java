@@ -25,7 +25,10 @@ public final class LibraryViewModel extends AndroidViewModel {
     COPIES_DESC("Nhiều bản nhất");
 
     final String label;
-    SortBy(String label) { this.label = label; }
+
+    SortBy(String label) {
+      this.label = label;
+    }
   }
 
   public static final class UiState {
@@ -83,19 +86,43 @@ public final class LibraryViewModel extends AndroidViewModel {
     return value == null ? fallback : value;
   }
 
-  public void setRole(Library.Role role) { savedState.set("role", role.name()); publish(); }
-  public void setTab(int tab) { savedState.set("tab", tab); publish(); }
-  public void setQuery(String query) { savedState.set("query", query); publish(); }
-  public void setCategory(String category) { savedState.set("category", category); publish(); }
-  public void setSortBy(SortBy sortBy) { savedState.set("sort_by", sortBy.name()); publish(); }
-  public void setOnlyAvailable(boolean onlyAvailable) { savedState.set("only_available", onlyAvailable); publish(); }
+  public void setRole(Library.Role role) {
+    savedState.set("role", role.name());
+    publish();
+  }
 
+  public void setTab(int tab) {
+    savedState.set("tab", tab);
+    publish();
+  }
+
+  public void setQuery(String query) {
+    savedState.set("query", query);
+    publish();
+  }
+
+  public void setCategory(String category) {
+    savedState.set("category", category);
+    publish();
+  }
+
+  public void setSortBy(SortBy sortBy) {
+    savedState.set("sort_by", sortBy.name());
+    publish();
+  }
+
+  public void setOnlyAvailable(boolean onlyAvailable) {
+    savedState.set("only_available", onlyAvailable);
+    publish();
+  }
 
   public java.util.List<Library.Book> getFilteredBooks(String query, String category,
       boolean onlyAvailable, SortBy sortBy) {
-    if (library == null) return java.util.Collections.emptyList();
+    if (library == null)
+      return java.util.Collections.emptyList();
     java.util.List<Library.Book> books = new java.util.ArrayList<>(library.search(query, category));
-    if (onlyAvailable) books.removeIf(book -> library.available(book.id) <= 0);
+    if (onlyAvailable)
+      books.removeIf(book -> library.available(book.id) <= 0);
     switch (sortBy) {
       case TITLE_AZ:
         books.sort((a, b) -> a.title.compareToIgnoreCase(b.title));
@@ -115,7 +142,9 @@ public final class LibraryViewModel extends AndroidViewModel {
     return books;
   }
 
-  public LiveData<UiState> getState() { return state; }
+  public LiveData<UiState> getState() {
+    return state;
+  }
 
   private void publish() {
     state.setValue(new UiState(library,
@@ -123,12 +152,18 @@ public final class LibraryViewModel extends AndroidViewModel {
         getSaved("tab", R.id.nav_explore), getSaved("query", ""),
         getSaved("category", "Tất cả"), busy, error));
   }
-  public LiveData<Result> getResult() { return result; }
 
-  public void consumeResult() { result.setValue(null); }
+  public LiveData<Result> getResult() {
+    return result;
+  }
+
+  public void consumeResult() {
+    result.setValue(null);
+  }
 
   public void load(long today) {
-    if (busy) return;
+    if (busy)
+      return;
     busy = true;
     error = null;
     publish();
@@ -144,17 +179,14 @@ public final class LibraryViewModel extends AndroidViewModel {
       Exception nextError = failure;
       main.post(() -> {
         busy = false;
-        if (next != null) library = next;
+        if (next != null)
+          library = next;
         error = nextError;
         publish();
-        if (nextError != null) result.setValue(new Result(null, nextError, false));
+        if (nextError != null)
+          result.setValue(new Result(null, nextError, false));
       });
     });
-  }
-
-  public void reserve(Library.Role role, String bookId, long pickupDay, long today) {
-    online("reserve", map("bookId", bookId, "pickupDay", pickupDay), today,
-        "Đã ghi nhận yêu cầu. Xem trạng thái tại Phiếu mượn.", false);
   }
 
   public void checkout(Library.Role role, String loanId, long today) {
@@ -176,18 +208,21 @@ public final class LibraryViewModel extends AndroidViewModel {
   public void saveBook(Library.Role role, Library.Book book, long today) {
     online("addBook", map("title", book.title, "author", book.author, "copies", book.copies,
         "isbn", book.isbn, "category", book.category, "shelf", book.shelf,
-        "description", book.description, "coverUrl", book.coverUrl, "pageCount", book.pageCount),
+        "description", book.description, "coverUrl", book.coverUrl, "pageCount", book.pageCount,
+        "publisher", book.publisher, "publishedDate", book.publishedDate, "language", book.language),
         today, "Đã thêm đầu sách.", true);
   }
 
   private Map<String, Object> map(Object... pairs) {
     Map<String, Object> result = new HashMap<>();
-    for (int i = 0; i < pairs.length; i += 2) result.put((String) pairs[i], pairs[i + 1]);
+    for (int i = 0; i < pairs.length; i += 2)
+      result.put((String) pairs[i], pairs[i + 1]);
     return result;
   }
 
   private void online(String command, Map<String, Object> values, long today, String message, boolean form) {
-    if (busy) return;
+    if (busy)
+      return;
     busy = true;
     error = null;
     publish();
@@ -210,7 +245,8 @@ public final class LibraryViewModel extends AndroidViewModel {
       Exception nextError = failure;
       main.post(() -> {
         busy = false;
-        if (next != null) library = next;
+        if (next != null)
+          library = next;
         error = nextError;
         publish();
         result.setValue(new Result(nextError == null

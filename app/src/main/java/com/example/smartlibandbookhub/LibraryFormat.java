@@ -8,7 +8,8 @@ import java.util.Locale;
 import java.util.TimeZone;
 
 final class LibraryFormat {
-  private LibraryFormat() {}
+  private LibraryFormat() {
+  }
 
   static String displayText(String value) {
     return value == null ? "" : value.replace(" · ", ", ").replace(" — ", ": ");

@@ -6,10 +6,12 @@
     android:orientation="vertical">
     <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
         android:paddingTop="6dp" android:paddingBottom="8dp" android:text="@string/loans"
-        android:textColor="?attr/colorOnSurface" android:textAppearance="?attr/textAppearanceHeadlineSmall" />
+        android:textColor="?attr/colorOnSurface"
+        android:textAppearance="?attr/textAppearanceHeadlineSmall" />
     <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
         android:paddingTop="6dp" android:paddingBottom="8dp" android:lineSpacingExtra="3dp"
-        android:text="@string/loans_description" android:textColor="@color/muted" android:textSize="14sp" />
+        android:text="@string/loans_description" android:textColor="@color/muted"
+        android:textSize="14sp" />
     <TextView android:id="@+id/loans_overdue"
         android:layout_width="match_parent" android:layout_height="wrap_content"
         android:layout_marginTop="12dp" android:padding="16dp"
@@ -31,11 +33,13 @@
             android:textSize="21sp" android:textStyle="bold" />
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
             android:paddingTop="6dp" android:paddingBottom="8dp" android:lineSpacingExtra="3dp"
-            android:text="@string/no_loans_description" android:textColor="@color/muted" android:textSize="15sp" />
+            android:text="@string/no_loans_description" android:textColor="@color/muted"
+            android:textSize="15sp" />
         <com.google.android.material.button.MaterialButton android:id="@+id/loans_explore"
             style="?attr/materialButtonTonalStyle"
             android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="8dp" android:layout_marginBottom="4dp" android:minHeight="48dp"
+            android:layout_marginTop="8dp" android:layout_marginBottom="4dp"
+            android:minHeight="48dp"
             android:text="@string/explore_books" app:cornerRadius="20dp" />
     </LinearLayout>
 </LinearLayout>

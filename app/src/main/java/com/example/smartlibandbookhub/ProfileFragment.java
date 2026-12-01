@@ -44,7 +44,8 @@ public final class ProfileFragment extends Fragment {
     LibraryViewModel viewModel = ((MainActivity) requireActivity()).libraryViewModel();
     viewModel.getState().observe(getViewLifecycleOwner(), state -> {
       Library library = state.library;
-      if (library == null) return;
+      if (library == null)
+        return;
       ((TextView) view.findViewById(R.id.profile_rules)).setText(getString(
           R.string.borrowing_rules_details, library.maxLoans, library.loanDays,
           library.maxRenewals, library.renewalDays, LibraryFormat.money(library.dailyFine)));

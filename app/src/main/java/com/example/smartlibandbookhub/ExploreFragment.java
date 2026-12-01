@@ -8,7 +8,7 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
-import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.example.smartlibandbookhub.domain.Library;
 import java.util.List;
@@ -35,13 +35,23 @@ public final class ExploreFragment extends Fragment {
   public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
     super.onViewCreated(view, savedInstanceState);
     recycler = (RecyclerView) view;
-    recycler.setLayoutManager(new LinearLayoutManager(requireContext()));
+    int width = getResources().getConfiguration().screenWidthDp;
+    int columns = Math.max(1, Math.min(5, width / 180));
+    GridLayoutManager grid = new GridLayoutManager(requireContext(), columns);
+    grid.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup() {
+      @Override
+      public int getSpanSize(int position) {
+        return position == 0 ? columns : 1;
+      }
+    });
+    recycler.setLayoutManager(grid);
     header = getLayoutInflater().inflate(R.layout.view_explore_header, recycler, false);
     displayedLibrary = null;
     MainActivity activity = (MainActivity) requireActivity();
     LibraryViewModel viewModel = activity.libraryViewModel();
     viewModel.getState().observe(getViewLifecycleOwner(), state -> {
-      if (state.library == null) return;
+      if (state.library == null)
+        return;
       boolean available = viewModel.getSaved("only_available", false);
       String sortValue = viewModel.getSaved("sort_by", LibraryViewModel.SortBy.DEFAULT.name());
       LibraryViewModel.SortBy sort;
@@ -53,7 +63,8 @@ public final class ExploreFragment extends Fragment {
       boolean newAdapter = displayedLibrary != state.library || displayedRole != state.role || adapter == null;
       if (!newAdapter && state.query.equals(displayedQuery)
           && state.category.equals(displayedCategory) && sortValue.equals(displayedSort)
-          && available == displayedAvailable) return;
+          && available == displayedAvailable)
+        return;
       displayedLibrary = state.library;
       displayedRole = state.role;
       displayedQuery = state.query;
@@ -68,8 +79,14 @@ public final class ExploreFragment extends Fragment {
         BookDialogs dialogs = new BookDialogs(requireContext(), state.library, state.role);
         adapter = new LibraryListAdapter(requireContext(), header, state.library,
             new LibraryListAdapter.Listener() {
-              @Override public void onBookClick(Library.Book book) { dialogs.showDetails(book); }
-              @Override public void bindLoan(View row, Library.Loan loan, boolean desk) {}
+              @Override
+              public void onBookClick(Library.Book book) {
+                dialogs.showDetails(book);
+              }
+
+              @Override
+              public void bindLoan(View row, Library.Loan loan, boolean desk) {
+              }
             });
         adapter.showBooks(books);
         android.os.Parcelable position = recycler.getLayoutManager().onSaveInstanceState();

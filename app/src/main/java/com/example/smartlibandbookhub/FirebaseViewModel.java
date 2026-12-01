@@ -39,6 +39,7 @@ public final class FirebaseViewModel extends ViewModel {
   public static final class Event {
     public final String text;
     public final Map<String, Object> retry;
+
     Event(String text, Map<String, Object> retry) {
       this.text = text;
       this.retry = retry;
@@ -60,9 +61,18 @@ public final class FirebaseViewModel extends ViewModel {
     this.repository = repository;
     refresh();
   }
-  public LiveData<State> getState() { return state; }
-  public LiveData<Event> getEvent() { return event; }
-  public void consumeEvent() { event.setValue(null); }
+
+  public LiveData<State> getState() {
+    return state;
+  }
+
+  public LiveData<Event> getEvent() {
+    return event;
+  }
+
+  public void consumeEvent() {
+    event.setValue(null);
+  }
 
   private void publish() {
     state.setValue(new State(screen, role, busy, books, loans, error));
@@ -90,14 +100,16 @@ public final class FirebaseViewModel extends ViewModel {
     busy = true;
     publish();
     repository.token().addOnCompleteListener(token -> {
-      if (request != generation) return;
+      if (request != generation)
+        return;
       if (!token.isSuccessful()) {
         failLoad("Không thể kết nối hoặc xác thực phiên. Kiểm tra mạng và thử lại.");
         return;
       }
       role = token.getResult();
       repository.books().addOnCompleteListener(result -> {
-        if (request != generation) return;
+        if (request != generation)
+          return;
         if (!result.isSuccessful()) {
           failLoad("Không đọc được danh mục. Kiểm tra mạng, email xác minh, App Check và Firestore Rules.");
           return;
@@ -105,7 +117,8 @@ public final class FirebaseViewModel extends ViewModel {
         books = result.getResult();
         boolean staff = role.equals("admin") || role.equals("librarian");
         repository.loans(staff, user.userId).addOnCompleteListener(loanResult -> {
-          if (request != generation) return;
+          if (request != generation)
+            return;
           if (loanResult.isSuccessful()) {
             loans = loanResult.getResult();
             busy = false;
@@ -136,34 +149,48 @@ public final class FirebaseViewModel extends ViewModel {
     busy = true;
     publish();
     task.addOnCompleteListener(result -> {
-      if (request != generation) return;
+      if (request != generation)
+        return;
       busy = false;
-      if (result.isSuccessful() && reload) refresh();
-      else publish();
-      if (result.isSuccessful() && success != null) event.setValue(new Event(success, null));
-      else if (!result.isSuccessful()) event.setValue(new Event(failure, null));
+      if (result.isSuccessful() && reload)
+        refresh();
+      else
+        publish();
+      if (result.isSuccessful() && success != null)
+        event.setValue(new Event(success, null));
+      else if (!result.isSuccessful())
+        event.setValue(new Event(failure, null));
     });
   }
 
   public void signIn(String email, String password) {
-    if (!busy) authAction(repository.signIn(email, password), null,
-        "Không thể đăng nhập. Kiểm tra thông tin hoặc thử lại sau.", true);
+    if (!busy)
+      authAction(repository.signIn(email, password), null,
+          "Không thể đăng nhập. Kiểm tra thông tin hoặc thử lại sau.", true);
   }
+
   public void register(String email, String password) {
-    if (!busy) authAction(repository.register(email, password), null,
-        "Không thể tạo tài khoản. Kiểm tra email, chính sách mật khẩu hoặc thử lại sau.", true);
+    if (!busy)
+      authAction(repository.register(email, password), null,
+          "Không thể tạo tài khoản. Kiểm tra email, chính sách mật khẩu hoặc thử lại sau.", true);
   }
+
   public void resetPassword(String email) {
-    if (!busy) authAction(repository.resetPassword(email),
-        "Nếu email đủ điều kiện, hướng dẫn khôi phục sẽ được gửi. Hãy kiểm tra hộp thư.",
-        "Nếu email đủ điều kiện, hướng dẫn khôi phục sẽ được gửi. Hãy kiểm tra hộp thư.", false);
+    if (!busy)
+      authAction(repository.resetPassword(email),
+          "Nếu email đủ điều kiện, hướng dẫn khôi phục sẽ được gửi. Hãy kiểm tra hộp thư.",
+          "Nếu email đủ điều kiện, hướng dẫn khôi phục sẽ được gửi. Hãy kiểm tra hộp thư.", false);
   }
+
   public void sendVerification() {
-    if (!busy) authAction(repository.sendVerification(), "Đã gửi email xác minh.",
-        "Chưa gửi được email. Vui lòng thử lại sau.", false);
+    if (!busy)
+      authAction(repository.sendVerification(), "Đã gửi email xác minh.",
+          "Chưa gửi được email. Vui lòng thử lại sau.", false);
   }
+
   public void checkVerification() {
-    if (!busy) authAction(repository.refreshUser(), null, "Không thể cập nhật phiên đăng nhập.", true);
+    if (!busy)
+      authAction(repository.refreshUser(), null, "Không thể cập nhật phiên đăng nhập.", true);
   }
 
   public void command(String command, Map<String, Object> values) {
@@ -174,12 +201,14 @@ public final class FirebaseViewModel extends ViewModel {
   }
 
   public void send(Map<String, Object> data) {
-    if (busy) return;
+    if (busy)
+      return;
     int request = generation;
     busy = true;
     publish();
     repository.command(data).addOnCompleteListener(result -> {
-      if (request != generation) return;
+      if (request != generation)
+        return;
       busy = false;
       if (result.isSuccessful()) {
         refresh();
@@ -189,8 +218,8 @@ public final class FirebaseViewModel extends ViewModel {
         Exception exception = result.getException();
         String detail = exception instanceof OnlineCommandException
             && ((OnlineCommandException) exception).preconditionFailed
-            ? exception.getMessage()
-            : "Chưa xác định được kết quả. Có thể thử lại an toàn bằng cùng mã yêu cầu.";
+                ? exception.getMessage()
+                : "Chưa xác định được kết quả. Có thể thử lại an toàn bằng cùng mã yêu cầu.";
         event.setValue(new Event(detail, new HashMap<>(data)));
       }
     });

@@ -38,20 +38,24 @@ public final class LoansFragment extends Fragment {
     MainActivity activity = (MainActivity) requireActivity();
     LibraryViewModel viewModel = activity.libraryViewModel();
     viewModel.getState().observe(getViewLifecycleOwner(), state -> {
-      if (state.library == null) return;
-      if (displayedLibrary == state.library && displayedRole == state.role) return;
+      if (state.library == null)
+        return;
+      if (displayedLibrary == state.library && displayedRole == state.role)
+        return;
       displayedLibrary = state.library;
       displayedRole = state.role;
       List<Library.Loan> entries = new ArrayList<>();
       for (int i = state.library.loans.size() - 1; i >= 0; i--) {
         Library.Loan loan = state.library.loans.get(i);
-        if (loan.readerId.equals(Library.READER_ID)) entries.add(loan);
+        if (loan.readerId.equals(Library.READER_ID))
+          entries.add(loan);
       }
       entries.sort((first, second) -> Boolean.compare(second.active(), first.active()));
       int overdue = 0;
       long today = LibraryFormat.today();
       for (Library.Loan loan : entries) {
-        if (loan.status == Library.Status.BORROWED && loan.dueDay < today) overdue++;
+        if (loan.status == Library.Status.BORROWED && loan.dueDay < today)
+          overdue++;
       }
       android.widget.TextView reminder = header.findViewById(R.id.loans_overdue);
       reminder.setVisibility(overdue > 0 ? View.VISIBLE : View.GONE);
@@ -60,8 +64,12 @@ public final class LoansFragment extends Fragment {
       LoanRowBinder binder = new LoanRowBinder(state.library, state.role, viewModel, activity::confirm);
       LibraryListAdapter adapter = new LibraryListAdapter(requireContext(), header, state.library,
           new LibraryListAdapter.Listener() {
-            @Override public void onBookClick(Library.Book book) {}
-            @Override public void bindLoan(View row, Library.Loan loan, boolean desk) {
+            @Override
+            public void onBookClick(Library.Book book) {
+            }
+
+            @Override
+            public void bindLoan(View row, Library.Loan loan, boolean desk) {
               binder.bindLoan(row, loan, desk);
             }
           });

@@ -9,7 +9,10 @@ import java.nio.charset.StandardCharsets;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/** Versioned, atomic local persistence. Never replaces an unreadable file with seed data. */
+/**
+ * Versioned, atomic local persistence. Never replaces an unreadable file with
+ * seed data.
+ */
 public final class LibraryStore {
   private static final Object LOCK = new Object();
   private final AtomicFile file;
@@ -27,7 +30,8 @@ public final class LibraryStore {
       Library s = load();
       String before = encode(s).toString();
       s.expire(today);
-      if (!before.equals(encode(s).toString())) save(s);
+      if (!before.equals(encode(s).toString()))
+        save(s);
       return s;
     }
   }
@@ -60,17 +64,16 @@ public final class LibraryStore {
     JSONArray books = root.getJSONArray("books");
     for (int i = 0; i < books.length(); i++) {
       JSONObject b = books.getJSONObject(i);
-      Library.Book item =
-          new Library.Book(
-              b.getString("id"),
-              b.getString("title"),
-              b.getString("author"),
-              b.getString("category"),
-              b.getString("isbn"),
-              b.getString("shelf"),
-              b.getString("description"),
-              b.getInt("copies"),
-              b.getInt("color"));
+      Library.Book item = new Library.Book(
+          b.getString("id"),
+          b.getString("title"),
+          b.getString("author"),
+          b.getString("category"),
+          b.getString("isbn"),
+          b.getString("shelf"),
+          b.getString("description"),
+          b.getInt("copies"),
+          b.getInt("color"));
       item.archived = b.getBoolean("archived");
       s.books.add(item);
     }
@@ -91,18 +94,18 @@ public final class LibraryStore {
       s.loans.add(l);
     }
     for (Library.Book b : s.books)
-      if (s.available(b.id) < 0) throw new IllegalStateException("Dữ liệu tồn kho không hợp lệ.");
+      if (s.available(b.id) < 0)
+        throw new IllegalStateException("Dữ liệu tồn kho không hợp lệ.");
     return s;
   }
 
   private JSONObject encode(Library s) throws Exception {
-    JSONObject r =
-        new JSONObject()
-            .put("max", s.maxLoans)
-            .put("days", s.loanDays)
-            .put("renewal", s.renewalDays)
-            .put("count", s.maxRenewals)
-            .put("fine", s.dailyFine);
+    JSONObject r = new JSONObject()
+        .put("max", s.maxLoans)
+        .put("days", s.loanDays)
+        .put("renewal", s.renewalDays)
+        .put("count", s.maxRenewals)
+        .put("fine", s.dailyFine);
     JSONArray books = new JSONArray(), loans = new JSONArray();
     for (Library.Book b : s.books)
       books.put(
@@ -144,7 +147,8 @@ public final class LibraryStore {
       out.write(bytes);
       file.finishWrite(out);
     } catch (Exception e) {
-      if (out != null) file.failWrite(out);
+      if (out != null)
+        file.failWrite(out);
       throw e;
     }
   }

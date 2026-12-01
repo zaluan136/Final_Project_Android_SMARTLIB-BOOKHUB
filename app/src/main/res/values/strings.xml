@@ -36,13 +36,17 @@
     <string name="reserve_reader_only">Chỉ tài khoản độc giả có thể đặt lịch mượn.</string>
     <string name="reserve_out_of_stock">Hiện chưa có bản sách để đặt lịch.</string>
     <string name="metadata_missing">Chưa có thông tin</string>
-    <string name="book_publishing_info">Nhà xuất bản: %1$s\nNgày xuất bản: %2$s\nNgôn ngữ: %3$s\nSố trang: %4$s</string>
+    <string name="book_publishing_info">Nhà xuất bản: %1$s\nNgày xuất bản: %2$s\nNgôn ngữ: %3$s\nSố
+        trang: %4$s</string>
     <string name="book_publishing_details">Thông tin xuất bản</string>
     <string name="book_page_count">Số trang: %1$d</string>
     <string name="borrowing_rules">Quy định mượn sách</string>
-    <string name="borrowing_rules_details">• Tối đa %1$d phiếu đang xử lý\n• Thời hạn mượn: %2$d ngày\n• Gia hạn tối đa %3$d lần, mỗi lần %4$d ngày\n• Phí quá hạn: %5$s/ngày\n• Đặt lịch trước tối đa 7 ngày\n• Không gia hạn khi quá hạn hoặc có người chờ</string>
+    <string name="borrowing_rules_details">• Tối đa %1$d phiếu đang xử lý\n• Thời hạn mượn: %2$d
+        ngày\n• Gia hạn tối đa %3$d lần, mỗi lần %4$d ngày\n• Phí quá hạn: %5$s/ngày\n• Đặt lịch
+        trước tối đa 7 ngày\n• Không gia hạn khi quá hạn hoặc có người chờ</string>
     <string name="find_books_by_shelf">Tìm sách theo vị trí kệ</string>
-    <string name="library_shelf_map">Tầng 1: Kệ A, Văn học\nTầng 2: Kệ B, Kỹ năng; kệ C, Công nghệ\nTầng 3: Kệ D, Khoa học\n\nSơ đồ minh họa. Xem vị trí cụ thể trong từng đầu sách.</string>
+    <string name="library_shelf_map">Tầng 1: Kệ A, Văn học\nTầng 2: Kệ B, Kỹ năng; kệ C, Công
+        nghệ\nTầng 3: Kệ D, Khoa học\n\nSơ đồ minh họa. Xem vị trí cụ thể trong từng đầu sách.</string>
     <string name="demo_about_title">Giới thiệu BookHub</string>
     <string name="demo_about_details">BookHub giúp bạn tìm sách và quản lý phiếu mượn trực tuyến.</string>
     <string name="overdue_reminder">Bạn có %1$d sách quá hạn. Vui lòng trả sách sớm.</string>
@@ -53,7 +57,8 @@
     <string name="management_space">Không gian nghiệp vụ</string>
     <string name="management_reader_guard">Chức năng này dành cho thủ thư và quản trị.</string>
     <string name="library_overview">Tổng quan thư viện</string>
-    <string name="library_overview_details">%1$d bản sách, %2$d bản có sẵn\n%3$d bản đang mượn, %4$d yêu cầu đang chờ</string>
+    <string name="library_overview_details">%1$d bản sách, %2$d bản có sẵn\n%3$d bản đang mượn, %4$d
+        yêu cầu đang chờ</string>
     <string name="recorded_fees">Phí quá hạn đã ghi nhận: %1$s (chưa xác nhận thu)</string>
     <string name="add_book">Thêm đầu sách</string>
     <string name="loan_desk">Quầy mượn và trả sách</string>
@@ -68,7 +73,8 @@
     <string name="book_information">Thông tin mượn</string>
     <string name="book_availability">Còn %1$d / %2$d bản</string>
     <string name="book_unavailable">Hiện đã hết sách</string>
-    <string name="book_detail_info">Vị trí: %1$s\nISBN: %2$s\nThời hạn mượn: %3$d ngày\nPhí quá hạn: %4$s/ngày</string>
+    <string name="book_detail_info">Vị trí: %1$s\nISBN: %2$s\nThời hạn mượn: %3$d ngày\nPhí quá hạn:
+        %4$s/ngày</string>
     <string name="book_description_empty">Chưa có mô tả cho sách này.</string>
     <string name="no_books">Không tìm thấy sách</string>
     <string name="no_books_description">Thử tên tác giả hoặc bỏ bộ lọc thể loại.</string>

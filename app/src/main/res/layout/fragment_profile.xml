@@ -22,7 +22,8 @@
             android:id="@+id/profile_firebase"
             style="?attr/materialButtonTonalStyle"
             android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:minHeight="48dp" android:layout_marginTop="8dp" android:layout_marginBottom="4dp"
+            android:minHeight="48dp" android:layout_marginTop="8dp"
+            android:layout_marginBottom="4dp"
             android:text="Đăng xuất" app:cornerRadius="20dp" />
 
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -45,13 +46,16 @@
             android:padding="@dimen/card_padding">
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:paddingTop="6dp" android:paddingBottom="8dp"
-                android:id="@+id/profile_map_toggle" android:clickable="true" android:focusable="true"
-                android:minHeight="48dp" android:text="@string/find_books_by_shelf" android:textColor="@color/ink"
+                android:id="@+id/profile_map_toggle" android:clickable="true"
+                android:focusable="true"
+                android:minHeight="48dp" android:text="@string/find_books_by_shelf"
+                android:textColor="@color/ink"
                 android:textAppearance="?attr/textAppearanceTitleLarge" />
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:paddingTop="6dp" android:paddingBottom="8dp" android:lineSpacingExtra="3dp"
                 android:id="@+id/profile_map_details" android:visibility="gone"
-                android:text="@string/library_shelf_map" android:textColor="@color/muted" android:textSize="15sp" />
+                android:text="@string/library_shelf_map" android:textColor="@color/muted"
+                android:textSize="15sp" />
         </LinearLayout>
 
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -60,13 +64,16 @@
             android:padding="@dimen/card_padding">
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:paddingTop="6dp" android:paddingBottom="8dp"
-                android:id="@+id/profile_about_toggle" android:clickable="true" android:focusable="true"
-                android:minHeight="48dp" android:text="@string/demo_about_title" android:textColor="@color/ink"
+                android:id="@+id/profile_about_toggle" android:clickable="true"
+                android:focusable="true"
+                android:minHeight="48dp" android:text="@string/demo_about_title"
+                android:textColor="@color/ink"
                 android:textAppearance="?attr/textAppearanceTitleLarge" />
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:paddingTop="6dp" android:paddingBottom="8dp" android:lineSpacingExtra="3dp"
                 android:id="@+id/profile_about_details" android:visibility="gone"
-                android:text="@string/demo_about_details" android:textColor="@color/muted" android:textSize="14sp" />
+                android:text="@string/demo_about_details" android:textColor="@color/muted"
+                android:textSize="14sp" />
         </LinearLayout>
     </LinearLayout>
 </ScrollView>

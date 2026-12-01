@@ -28,8 +28,7 @@ public class RecyclerScreenTest {
       AtomicBoolean ready = new AtomicBoolean();
       long deadline = System.currentTimeMillis() + 20000;
       while (!ready.get() && System.currentTimeMillis() < deadline) {
-        scenario.onActivity(activity ->
-            ready.set(activity.findViewById(R.id.loading).getVisibility() == View.GONE));
+        scenario.onActivity(activity -> ready.set(activity.findViewById(R.id.loading).getVisibility() == View.GONE));
         Thread.sleep(50);
       }
       assertTrue("Library did not finish loading", ready.get());

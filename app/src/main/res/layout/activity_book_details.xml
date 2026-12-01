@@ -19,12 +19,19 @@
         android:layout_weight="1">
         <include layout="@layout/dialog_book_details" />
     </FrameLayout>
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/details_reserve"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginHorizontal="24dp"
-        android:layout_marginVertical="12dp"
-        android:minHeight="56dp"
-        android:text="@string/reserve_book" />
+        android:background="?attr/colorSurface"
+        android:orientation="vertical"
+        android:paddingHorizontal="24dp"
+        android:paddingVertical="12dp">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/details_reserve"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="56dp"
+            android:text="@string/reserve_book" />
+    </LinearLayout>
 </LinearLayout>

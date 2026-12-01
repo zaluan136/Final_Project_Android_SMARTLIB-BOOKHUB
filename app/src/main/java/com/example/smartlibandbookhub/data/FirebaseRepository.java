@@ -18,8 +18,8 @@ import com.example.smartlibandbookhub.BuildConfig;
 import java.util.Map;
 
 public final class FirebaseRepository implements FirebaseDataSource {
-  private static final java.util.concurrent.ExecutorService LOCAL_EXECUTOR =
-      java.util.concurrent.Executors.newSingleThreadExecutor();
+  private static final java.util.concurrent.ExecutorService LOCAL_EXECUTOR = java.util.concurrent.Executors
+      .newSingleThreadExecutor();
   private final FirebaseAuth auth = FirebaseAuth.getInstance();
   private final FirebaseFirestore database = FirebaseFirestore.getInstance();
 
@@ -27,15 +27,27 @@ public final class FirebaseRepository implements FirebaseDataSource {
     FirebaseUser user = auth.getCurrentUser();
     return user == null ? null : new OnlineSession(user.getUid(), user.isEmailVerified());
   }
-  public void signOut() { auth.signOut(); }
+
+  public void signOut() {
+    auth.signOut();
+  }
+
   public Task<Void> signIn(String email, String password) {
     return asVoid(auth.signInWithEmailAndPassword(email, password));
   }
+
   public Task<Void> register(String email, String password) {
     return asVoid(auth.createUserWithEmailAndPassword(email, password));
   }
-  public Task<Void> resetPassword(String email) { return auth.sendPasswordResetEmail(email); }
-  public Task<Void> sendVerification() { return auth.getCurrentUser().sendEmailVerification(); }
+
+  public Task<Void> resetPassword(String email) {
+    return auth.sendPasswordResetEmail(email);
+  }
+
+  public Task<Void> sendVerification() {
+    return auth.getCurrentUser().sendEmailVerification();
+  }
+
   public Task<Void> refreshUser() {
     FirebaseUser current = auth.getCurrentUser();
     return asVoid(current.reload().continueWithTask(task -> {
@@ -43,6 +55,7 @@ public final class FirebaseRepository implements FirebaseDataSource {
       return current.getIdToken(true);
     }));
   }
+
   public Task<String> token() {
     return auth.getCurrentUser().getIdToken(true).continueWith(task -> {
       checkTask(task);
@@ -52,10 +65,12 @@ public final class FirebaseRepository implements FirebaseDataSource {
   }
 
   private static void checkTask(Task<?> task) throws Exception {
-    if (task.isCanceled()) throw new java.util.concurrent.CancellationException();
+    if (task.isCanceled())
+      throw new java.util.concurrent.CancellationException();
     if (!task.isSuccessful()) {
       Exception error = task.getException();
-      if (error != null) throw error;
+      if (error != null)
+        throw error;
       throw new IllegalStateException("Firebase task failed");
     }
   }
@@ -66,6 +81,7 @@ public final class FirebaseRepository implements FirebaseDataSource {
       return null;
     });
   }
+
   public Task<List<OnlineBook>> books() {
     return database.collection("books").whereEqualTo("archived", false).limit(100)
         .get(Source.SERVER).continueWith(task -> {
@@ -84,6 +100,7 @@ public final class FirebaseRepository implements FirebaseDataSource {
           return books;
         });
   }
+
   public Task<List<OnlineLoan>> loans(boolean staff, String userId) {
     Query query = staff ? database.collection("loans")
         : database.collection("loans").whereEqualTo("readerId", userId);
@@ -97,14 +114,15 @@ public final class FirebaseRepository implements FirebaseDataSource {
       return loans;
     });
   }
+
   public Task<Void> command(Map<String, Object> data) {
     if (BuildConfig.DEBUG) {
       return auth.getCurrentUser().getIdToken(false).continueWithTask(tokenTask -> {
         checkTask(tokenTask);
         String token = tokenTask.getResult().getToken();
         return Tasks.call(LOCAL_EXECUTOR, () -> {
-          java.net.HttpURLConnection connection = (java.net.HttpURLConnection)
-              new java.net.URL("http://127.0.0.1:4174/bookhub").openConnection();
+          java.net.HttpURLConnection connection = (java.net.HttpURLConnection) new java.net.URL(
+              "http://127.0.0.1:4174/bookhub").openConnection();
           try {
             connection.setRequestMethod("POST");
             connection.setConnectTimeout(5000);
@@ -120,8 +138,10 @@ public final class FirebaseRepository implements FirebaseDataSource {
               String message = "Không thể xử lý yêu cầu.";
               try (java.io.InputStream in = connection.getErrorStream()) {
                 if (in != null) {
-                  java.util.Scanner scanner = new java.util.Scanner(in, StandardCharsets.UTF_8).useDelimiter("\\A");
-                  if (scanner.hasNext()) message = new org.json.JSONObject(scanner.next()).optString("error", message);
+                  java.util.Scanner scanner = new java.util.Scanner(in, StandardCharsets.UTF_8.name())
+                      .useDelimiter("\\A");
+                  if (scanner.hasNext())
+                    message = new org.json.JSONObject(scanner.next()).optString("error", message);
                 }
               }
               throw new OnlineCommandException(message, status == 400, null);
@@ -138,8 +158,8 @@ public final class FirebaseRepository implements FirebaseDataSource {
           if (!task.isSuccessful()) {
             Exception cause = task.getException();
             boolean precondition = cause instanceof FirebaseFunctionsException
-                && ((FirebaseFunctionsException) cause).getCode()
-                    == FirebaseFunctionsException.Code.FAILED_PRECONDITION;
+                && ((FirebaseFunctionsException) cause)
+                    .getCode() == FirebaseFunctionsException.Code.FAILED_PRECONDITION;
             throw new OnlineCommandException(cause == null ? null : cause.getMessage(), precondition, cause);
           }
           return null;

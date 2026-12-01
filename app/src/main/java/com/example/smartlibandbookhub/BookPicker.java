@@ -50,11 +50,12 @@ final class BookPicker {
         .setView(content)
         .setNegativeButton("Đóng", null)
         .create();
-    final int[] generation = {0};
+    final int[] generation = { 0 };
     Runnable search = () -> {
       int request = ++generation[0];
       source.search(query.getText().toString(), books -> {
-        if (request != generation[0] || !dialog.isShowing()) return;
+        if (request != generation[0] || !dialog.isShowing())
+          return;
         results.removeAllViews();
         if (books.isEmpty()) {
           TextView empty = new TextView(context);
@@ -78,9 +79,15 @@ final class BookPicker {
       });
     };
     query.addTextChangedListener(new TextWatcher() {
-      public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-      public void onTextChanged(CharSequence s, int start, int before, int count) { search.run(); }
-      public void afterTextChanged(Editable s) {}
+      public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+      }
+
+      public void onTextChanged(CharSequence s, int start, int before, int count) {
+        search.run();
+      }
+
+      public void afterTextChanged(Editable s) {
+      }
     });
     dialog.setOnShowListener(v -> {
       dialog.getWindow().setLayout(-1, Math.round(560 * context.getResources().getDisplayMetrics().density));

@@ -25,7 +25,8 @@ public final class BookDetailsActivity extends AppCompatActivity {
   private String reservationRequestId;
   private long reservationDay = Long.MIN_VALUE;
 
-  @Override protected void onCreate(Bundle saved) {
+  @Override
+  protected void onCreate(Bundle saved) {
     super.onCreate(saved);
     EdgeToEdge.enable(this);
     setContentView(R.layout.activity_book_details);
@@ -43,7 +44,10 @@ public final class BookDetailsActivity extends AppCompatActivity {
       reservationRequestId = saved.getString("reservationRequestId");
       reservationDay = saved.getLong("reservationDay", Long.MIN_VALUE);
     }
-    if (bookId == null || bookId.isEmpty()) { finish(); return; }
+    if (bookId == null || bookId.isEmpty()) {
+      finish();
+      return;
+    }
     ((TextView) findViewById(R.id.detail_cover)).setText(title);
     BookCoverLoader.load(findViewById(R.id.detail_cover_image), value(data, "coverUrl"));
     ((TextView) findViewById(R.id.detail_title)).setText(title);
@@ -60,7 +64,8 @@ public final class BookDetailsActivity extends AppCompatActivity {
     int available = data.getIntExtra("available", 0);
     int copies = data.getIntExtra("copies", 0);
     ((TextView) findViewById(R.id.detail_availability)).setText(available > 0
-        ? getString(R.string.book_availability, available, copies) : getString(R.string.book_unavailable));
+        ? getString(R.string.book_availability, available, copies)
+        : getString(R.string.book_unavailable));
     ((TextView) findViewById(R.id.detail_info)).setText(getString(R.string.book_detail_info,
         display(value(data, "shelf")), display(value(data, "isbn")), data.getIntExtra("loanDays", 14),
         LibraryFormat.money(data.getLongExtra("dailyFine", 0))));
@@ -84,7 +89,8 @@ public final class BookDetailsActivity extends AppCompatActivity {
     return text.trim().isEmpty() ? getString(R.string.metadata_missing) : text;
   }
 
-  @Override protected void onSaveInstanceState(@androidx.annotation.NonNull Bundle outState) {
+  @Override
+  protected void onSaveInstanceState(@androidx.annotation.NonNull Bundle outState) {
     super.onSaveInstanceState(outState);
     outState.putString("reservationRequestId", reservationRequestId);
     outState.putLong("reservationDay", reservationDay);
@@ -132,7 +138,8 @@ public final class BookDetailsActivity extends AppCompatActivity {
         Exception error = task.getException();
         String message = error instanceof com.example.smartlibandbookhub.data.OnlineCommandException
             && ((com.example.smartlibandbookhub.data.OnlineCommandException) error).preconditionFailed
-            ? error.getMessage() : "Chưa xác định được kết quả. Kiểm tra kết nối và thử lại cùng ngày nhận.";
+                ? error.getMessage()
+                : "Chưa xác định được kết quả. Kiểm tra kết nối và thử lại cùng ngày nhận.";
         new MaterialAlertDialogBuilder(this).setTitle("Chưa thể xác nhận")
             .setMessage(message)
             .setPositiveButton("Đóng", null).show();

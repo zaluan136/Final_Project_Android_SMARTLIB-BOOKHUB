@@ -42,8 +42,7 @@ public final class FirebaseActivity extends AppCompatActivity {
     ViewCompat.setOnApplyWindowInsetsListener(
         findViewById(R.id.firebase_root),
         (v, i) -> {
-          Insets b =
-              i.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.ime());
+          Insets b = i.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.ime());
           v.setPadding(b.left, b.top, b.right, b.bottom);
           return i;
         });
@@ -59,7 +58,8 @@ public final class FirebaseActivity extends AppCompatActivity {
         new FirebaseViewModelFactory(new FirebaseRepository())).get(FirebaseViewModel.class);
     viewModel.getState().observe(this, this::render);
     viewModel.getEvent().observe(this, event -> {
-      if (event == null) return;
+      if (event == null)
+        return;
       if (event.retry == null) {
         viewModel.consumeEvent();
         message(event.text);
@@ -80,7 +80,8 @@ public final class FirebaseActivity extends AppCompatActivity {
   private void render(FirebaseViewModel.State state) {
     busy = state.busy;
     findViewById(R.id.firebase_loading).setVisibility(busy ? View.VISIBLE : View.GONE);
-    if ("login".equals(state.screen) && "login".equals(renderedScreen)) return;
+    if ("login".equals(state.screen) && "login".equals(renderedScreen))
+      return;
     renderedScreen = state.screen;
     content.removeAllViews();
     if ("login".equals(state.screen)) {
@@ -110,7 +111,8 @@ public final class FirebaseActivity extends AppCompatActivity {
     if (state.role.equals("admin") || state.role.equals("librarian")) {
       button("Thêm sách", this::addOnlineBook);
     }
-    if (state.books.isEmpty()) label("Thư viện chưa có sách. Quản trị cần nhập danh mục ban đầu.", 15);
+    if (state.books.isEmpty())
+      label("Thư viện chưa có sách. Quản trị cần nhập danh mục ban đầu.", 15);
     for (OnlineBook book : state.books) {
       showCover(book.coverUrl);
       label(book.title + "\n" + LibraryFormat.displayText(book.author) + "\nVị trí: "
@@ -125,7 +127,8 @@ public final class FirebaseActivity extends AppCompatActivity {
     }
     boolean staff = state.role.equals("admin") || state.role.equals("librarian");
     label(staff ? "Quầy mượn và trả sách (tối đa 100 phiếu)" : "Phiếu của bạn (tối đa 100 phiếu)", 22);
-    if (state.loans.isEmpty()) label("Chưa có phiếu mượn nào.", 15);
+    if (state.loans.isEmpty())
+      label("Chưa có phiếu mượn nào.", 15);
     for (OnlineLoan loan : state.loans) {
       String status = loan.status;
       label(loan.title + "\n" + loanStatusLabel(status), 16);
@@ -145,24 +148,36 @@ public final class FirebaseActivity extends AppCompatActivity {
   }
 
   private String loanStatusLabel(String status) {
-    if (status == null) return "Không rõ trạng thái";
+    if (status == null)
+      return "Không rõ trạng thái";
     switch (status) {
-      case "RESERVED": return "Đã đặt lịch";
-      case "BORROWED": return "Đang mượn";
-      case "RETURNED": return "Đã trả";
-      case "CANCELLED": return "Đã hủy";
-      case "EXPIRED": return "Hết hạn nhận";
-      case "WAITING": return "Đang chờ sách";
-      default: return status;
+      case "RESERVED":
+        return "Đã đặt lịch";
+      case "BORROWED":
+        return "Đang mượn";
+      case "RETURNED":
+        return "Đã trả";
+      case "CANCELLED":
+        return "Đã hủy";
+      case "EXPIRED":
+        return "Hết hạn nhận";
+      case "WAITING":
+        return "Đang chờ sách";
+      default:
+        return status;
     }
   }
 
   private String roleLabel(String role) {
     switch (role) {
-      case "admin": return "Quản trị viên";
-      case "librarian": return "Thủ thư";
-      case "reader": return "Độc giả";
-      default: return role;
+      case "admin":
+        return "Quản trị viên";
+      case "librarian":
+        return "Thủ thư";
+      case "reader":
+        return "Độc giả";
+      default:
+        return role;
     }
   }
 
@@ -174,32 +189,40 @@ public final class FirebaseActivity extends AppCompatActivity {
     email.setText(restoredEmail);
     EditText password = form.findViewById(R.id.login_password);
     form.findViewById(R.id.login_submit).setOnClickListener(v -> {
-      if (busy) return;
+      if (busy)
+        return;
       String e = email.getText().toString().trim();
       String p = password.getText().toString();
-      if (e.isEmpty() || p.isEmpty()) message("Nhập email và mật khẩu.");
-      else viewModel.signIn(e, p);
+      if (e.isEmpty() || p.isEmpty())
+        message("Nhập email và mật khẩu.");
+      else
+        viewModel.signIn(e, p);
     });
     form.findViewById(R.id.login_register).setOnClickListener(v -> {
-      if (busy) return;
+      if (busy)
+        return;
       String e = email.getText().toString().trim();
       String p = password.getText().toString();
       if (!android.util.Patterns.EMAIL_ADDRESS.matcher(e).matches() || p.length() < 12)
         message("Nhập email hợp lệ và mật khẩu ít nhất 12 ký tự.");
-      else viewModel.register(e, p);
+      else
+        viewModel.register(e, p);
     });
     form.findViewById(R.id.login_reset).setOnClickListener(v -> {
-      if (busy) return;
+      if (busy)
+        return;
       String e = email.getText().toString().trim();
       if (!android.util.Patterns.EMAIL_ADDRESS.matcher(e).matches())
         message("Nhập email hợp lệ trước.");
-      else viewModel.resetPassword(e);
+      else
+        viewModel.resetPassword(e);
     });
   }
 
   @Override
   protected void onSaveInstanceState(Bundle out) {
-    if (emailField != null) out.putString("email", emailField.getText().toString());
+    if (emailField != null)
+      out.putString("email", emailField.getText().toString());
     super.onSaveInstanceState(out);
   }
 
@@ -238,11 +261,18 @@ public final class FirebaseActivity extends AppCompatActivity {
           String writer = author.getText().toString().trim();
           int count;
           int pages;
-          try { count = Integer.parseInt(copies.getText().toString()); }
-          catch (NumberFormatException e) { count = 0; }
-          try { pages = pageCount.getText().toString().trim().isEmpty()
-              ? 0 : Integer.parseInt(pageCount.getText().toString().trim()); }
-          catch (NumberFormatException e) { pages = -1; }
+          try {
+            count = Integer.parseInt(copies.getText().toString());
+          } catch (NumberFormatException e) {
+            count = 0;
+          }
+          try {
+            pages = pageCount.getText().toString().trim().isEmpty()
+                ? 0
+                : Integer.parseInt(pageCount.getText().toString().trim());
+          } catch (NumberFormatException e) {
+            pages = -1;
+          }
           String cover = coverUrl.getText().toString().trim();
           if (name.isEmpty() || writer.isEmpty() || count < 1 || count > 999
               || pages < 0 || pages > 100000
@@ -336,10 +366,14 @@ public final class FirebaseActivity extends AppCompatActivity {
           options.inSampleSize = 4;
           android.graphics.Bitmap bitmap = android.graphics.BitmapFactory.decodeStream(stream, null, options);
           runOnUiThread(() -> {
-            if (!isDestroyed() && bitmap != null) image.setImageBitmap(bitmap);
+            if (!isDestroyed() && bitmap != null)
+              image.setImageBitmap(bitmap);
           });
-        } finally { connection.disconnect(); }
-      } catch (Exception ignored) { }
+        } finally {
+          connection.disconnect();
+        }
+      } catch (Exception ignored) {
+      }
     }).start();
   }
 
@@ -355,7 +389,8 @@ public final class FirebaseActivity extends AppCompatActivity {
     v.setTextColor(getColor(R.color.ink));
     int spacing = Math.round(8 * getResources().getDisplayMetrics().density);
     v.setPadding(0, spacing, 0, spacing);
-    if (size >= 20) v.setTypeface(null, android.graphics.Typeface.BOLD);
+    if (size >= 20)
+      v.setTypeface(null, android.graphics.Typeface.BOLD);
     content.addView(v);
     return v;
   }
@@ -372,7 +407,8 @@ public final class FirebaseActivity extends AppCompatActivity {
     b.setLayoutParams(lp);
     b.setOnClickListener(
         v -> {
-          if (!busy) action.run();
+          if (!busy)
+            action.run();
         });
     content.addView(b);
   }

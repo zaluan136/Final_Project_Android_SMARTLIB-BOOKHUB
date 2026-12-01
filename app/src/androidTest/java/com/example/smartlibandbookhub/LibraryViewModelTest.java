@@ -32,9 +32,11 @@ public class LibraryViewModelTest {
       public Library read(long today) throws Exception {
         calls.incrementAndGet();
         started.countDown();
-        if (!finish.await(10, TimeUnit.SECONDS)) throw new IllegalStateException("Timeout");
+        if (!finish.await(10, TimeUnit.SECONDS))
+          throw new IllegalStateException("Timeout");
         throw new IllegalStateException("Read failed");
       }
+
       public Library change(long today, LibraryStore.Change change) {
         throw new AssertionError("Unexpected write");
       }
@@ -45,7 +47,8 @@ public class LibraryViewModelTest {
       LibraryViewModel model = new LibraryViewModel(app, new SavedStateHandle(), repository);
       reference.set(model);
       model.getResult().observeForever(result -> {
-        if (result != null) completed.countDown();
+        if (result != null)
+          completed.countDown();
       });
       model.setQuery("Android");
       model.load(20000);
@@ -70,7 +73,10 @@ public class LibraryViewModelTest {
     Application app = ApplicationProvider.getApplicationContext();
     SavedStateHandle saved = new SavedStateHandle();
     LibraryDataSource repository = new LibraryDataSource() {
-      public Library read(long today) { return Library.demo(); }
+      public Library read(long today) {
+        return Library.demo();
+      }
+
       public Library change(long today, LibraryStore.Change change) {
         Library library = Library.demo();
         change.apply(library);

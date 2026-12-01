@@ -51,11 +51,12 @@ public final class MainActivity extends AppCompatActivity {
   private boolean busy;
   private boolean refreshing;
   private long loadedDay = Long.MIN_VALUE;
-  private static final String[] ROLES = {"Độc giả", "Thủ thư", "Quản trị"};
+  private static final String[] ROLES = { "Độc giả", "Thủ thư", "Quản trị" };
 
   @Override
   protected void onCreate(Bundle saved) {
-    com.google.firebase.auth.FirebaseUser current = com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();
+    com.google.firebase.auth.FirebaseUser current = com.google.firebase.auth.FirebaseAuth.getInstance()
+        .getCurrentUser();
     super.onCreate(current != null && current.isEmailVerified() ? saved : null);
     EdgeToEdge.enable(this);
     if (current == null || !current.isEmailVerified()) {
@@ -65,7 +66,8 @@ public final class MainActivity extends AppCompatActivity {
     setContentView(R.layout.activity_main);
     viewModel = new ViewModelProvider(this,
         new LibraryViewModelFactory(this, getIntent().getExtras(), getApplication(),
-            new FirebaseLibrarySource())).get(LibraryViewModel.class);
+            new FirebaseLibrarySource()))
+        .get(LibraryViewModel.class);
     formDialogs = new LibraryFormDialogs(this, viewModel, saved);
     loadedDay = saved == null ? Long.MIN_VALUE : saved.getLong("loaded_day", Long.MIN_VALUE);
     ensureFragment(R.id.explore_container, ExploreFragment.class);
@@ -75,9 +77,8 @@ public final class MainActivity extends AppCompatActivity {
     ViewCompat.setOnApplyWindowInsetsListener(
         findViewById(R.id.main),
         (v, insets) -> {
-          Insets b =
-              insets.getInsets(
-                  WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.ime());
+          Insets b = insets.getInsets(
+              WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.ime());
           v.setPadding(b.left, b.top, b.right, b.bottom);
           return WindowInsetsCompat.CONSUMED;
         });
@@ -109,11 +110,14 @@ public final class MainActivity extends AppCompatActivity {
     filterScroll = findViewById(R.id.filter_scroll);
     filterChips = findViewById(R.id.filter_chips);
     if (searchInput != null) {
-      if (!query.isEmpty()) searchInput.setText(query);
-      if (searchClear != null) searchClear.setVisibility(query.isEmpty() ? View.GONE : View.VISIBLE);
+      if (!query.isEmpty())
+        searchInput.setText(query);
+      if (searchClear != null)
+        searchClear.setVisibility(query.isEmpty() ? View.GONE : View.VISIBLE);
       searchInput.addTextChangedListener(
           new TextWatcher() {
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
 
             public void onTextChanged(CharSequence s, int start, int before, int count) {
               query = s.toString();
@@ -123,12 +127,14 @@ public final class MainActivity extends AppCompatActivity {
               }
             }
 
-            public void afterTextChanged(Editable s) {}
+            public void afterTextChanged(Editable s) {
+            }
           });
     }
     if (searchClear != null) {
       searchClear.setOnClickListener(v -> {
-        if (searchInput != null) searchInput.setText("");
+        if (searchInput != null)
+          searchInput.setText("");
       });
     }
     roleButton.setText(ROLES[role.ordinal()]);
@@ -141,7 +147,8 @@ public final class MainActivity extends AppCompatActivity {
     navigation.setSelectedItemId(tab);
     navigation.setOnItemSelectedListener(
         item -> {
-          if (busy) return false;
+          if (busy)
+            return false;
           tab = item.getItemId();
           viewModel.setTab(tab);
           render();
@@ -152,7 +159,8 @@ public final class MainActivity extends AppCompatActivity {
       findViewById(R.id.refresh_button).setEnabled(!busy);
       if (refreshing && !busy) {
         refreshing = false;
-        if (state.error == null) notice(getString(R.string.refresh_done));
+        if (state.error == null)
+          notice(getString(R.string.refresh_done));
       }
       findViewById(R.id.loading).setVisibility(busy ? View.VISIBLE : View.GONE);
       formDialogs.setBusy(busy);
@@ -163,11 +171,14 @@ public final class MainActivity extends AppCompatActivity {
       }
     });
     viewModel.getResult().observe(this, result -> {
-      if (result == null) return;
+      if (result == null)
+        return;
       if (result.error == null) {
         viewModel.consumeResult();
-        if (result.form) formDialogs.dismiss();
-        if (result.message != null) notice(result.message);
+        if (result.form)
+          formDialogs.dismiss();
+        if (result.message != null)
+          notice(result.message);
       } else if (!result.form && (result.error instanceof IllegalArgumentException
           || result.error instanceof com.example.smartlibandbookhub.data.OnlineCommandException
               && ((com.example.smartlibandbookhub.data.OnlineCommandException) result.error).preconditionFailed)) {
@@ -180,12 +191,13 @@ public final class MainActivity extends AppCompatActivity {
               .setMessage(result.error instanceof IllegalArgumentException
                   || result.error instanceof com.example.smartlibandbookhub.data.OnlineCommandException
                       && ((com.example.smartlibandbookhub.data.OnlineCommandException) result.error).preconditionFailed
-                  ? result.error.getMessage()
-                  : "Không thể xác nhận thao tác. Kiểm tra kết nối và trạng thái dữ liệu trước khi thử lại.")
+                          ? result.error.getMessage()
+                          : "Không thể xác nhận thao tác. Kiểm tra kết nối và trạng thái dữ liệu trước khi thử lại.")
               .setPositiveButton("Đã hiểu", (d, w) -> viewModel.consumeResult());
         } else {
           builder.setTitle("Không thể đọc hoặc lưu dữ liệu")
-              .setMessage("Không thể cập nhật dữ liệu. Kiểm tra kết nối, tải lại và kiểm tra trạng thái trước khi thử thao tác lần nữa.")
+              .setMessage(
+                  "Không thể cập nhật dữ liệu. Kiểm tra kết nối, tải lại và kiểm tra trạng thái trước khi thử thao tác lần nữa.")
               .setPositiveButton("Thử lại", (d, w) -> {
                 viewModel.consumeResult();
                 load();
@@ -197,7 +209,8 @@ public final class MainActivity extends AppCompatActivity {
         dialog.show();
       }
     });
-    if (viewModel.getState().getValue().library == null && !busy) load();
+    if (viewModel.getState().getValue().library == null && !busy)
+      load();
   }
 
   private void showAuthentication() {
@@ -217,19 +230,24 @@ public final class MainActivity extends AppCompatActivity {
       content.addView(info);
       MaterialButton send = new MaterialButton(this);
       send.setText("Gửi email xác minh");
-      send.setOnClickListener(v -> user.sendEmailVerification().addOnCompleteListener(t ->
-          authMessage(t.isSuccessful() ? "Đã gửi email xác minh." : "Không gửi được email xác minh.")));
+      send.setOnClickListener(v -> user.sendEmailVerification().addOnCompleteListener(
+          t -> authMessage(t.isSuccessful() ? "Đã gửi email xác minh." : "Không gửi được email xác minh.")));
       content.addView(send);
       MaterialButton check = new MaterialButton(this);
       check.setText("Tôi đã xác minh");
       check.setOnClickListener(v -> user.reload().addOnCompleteListener(t -> {
-        if (t.isSuccessful() && user.isEmailVerified()) recreate();
-        else authMessage("Email chưa được xác minh hoặc không thể kết nối.");
+        if (t.isSuccessful() && user.isEmailVerified())
+          recreate();
+        else
+          authMessage("Email chưa được xác minh hoặc không thể kết nối.");
       }));
       content.addView(check);
       MaterialButton signOut = new MaterialButton(this);
       signOut.setText("Đăng xuất");
-      signOut.setOnClickListener(v -> { auth.signOut(); recreate(); });
+      signOut.setOnClickListener(v -> {
+        auth.signOut();
+        recreate();
+      });
       content.addView(signOut);
       return;
     }
@@ -239,25 +257,38 @@ public final class MainActivity extends AppCompatActivity {
     EditText password = form.findViewById(R.id.login_password);
     form.findViewById(R.id.login_submit).setOnClickListener(v -> {
       String e = email.getText().toString().trim(), p = password.getText().toString();
-      if (e.isEmpty() || p.isEmpty()) { authMessage("Nhập email và mật khẩu."); return; }
+      if (e.isEmpty() || p.isEmpty()) {
+        authMessage("Nhập email và mật khẩu.");
+        return;
+      }
       auth.signInWithEmailAndPassword(e, p).addOnCompleteListener(t -> {
-        if (t.isSuccessful()) recreate(); else authMessage("Không thể đăng nhập. Kiểm tra thông tin và kết nối.");
+        if (t.isSuccessful())
+          recreate();
+        else
+          authMessage("Không thể đăng nhập. Kiểm tra thông tin và kết nối.");
       });
     });
     form.findViewById(R.id.login_register).setOnClickListener(v -> {
       String e = email.getText().toString().trim(), p = password.getText().toString();
       if (!android.util.Patterns.EMAIL_ADDRESS.matcher(e).matches() || p.length() < 12) {
-        authMessage("Nhập email hợp lệ và mật khẩu ít nhất 12 ký tự."); return;
+        authMessage("Nhập email hợp lệ và mật khẩu ít nhất 12 ký tự.");
+        return;
       }
       auth.createUserWithEmailAndPassword(e, p).addOnCompleteListener(t -> {
-        if (t.isSuccessful()) recreate(); else authMessage("Không thể tạo tài khoản.");
+        if (t.isSuccessful())
+          recreate();
+        else
+          authMessage("Không thể tạo tài khoản.");
       });
     });
     form.findViewById(R.id.login_reset).setOnClickListener(v -> {
       String e = email.getText().toString().trim();
-      if (!android.util.Patterns.EMAIL_ADDRESS.matcher(e).matches()) { authMessage("Nhập email hợp lệ trước."); return; }
-      auth.sendPasswordResetEmail(e).addOnCompleteListener(t ->
-          authMessage("Nếu email đủ điều kiện, hướng dẫn khôi phục sẽ được gửi."));
+      if (!android.util.Patterns.EMAIL_ADDRESS.matcher(e).matches()) {
+        authMessage("Nhập email hợp lệ trước.");
+        return;
+      }
+      auth.sendPasswordResetEmail(e)
+          .addOnCompleteListener(t -> authMessage("Nếu email đủ điều kiện, hướng dẫn khôi phục sẽ được gửi."));
     });
   }
 
@@ -281,7 +312,8 @@ public final class MainActivity extends AppCompatActivity {
     out.putString("category", category);
     out.putString("sort_by", sortBy.name());
     out.putBoolean("only_available", onlyAvailable);
-    if (formDialogs != null) formDialogs.saveState(out);
+    if (formDialogs != null)
+      formDialogs.saveState(out);
   }
 
   @Override
@@ -296,7 +328,8 @@ public final class MainActivity extends AppCompatActivity {
   @Override
   protected void onResume() {
     super.onResume();
-    if (library != null && !busy && loadedDay != today()) load();
+    if (library != null && !busy && loadedDay != today())
+      load();
   }
 
   private void load() {
@@ -305,19 +338,25 @@ public final class MainActivity extends AppCompatActivity {
   }
 
   private void render() {
-    if (library == null) return;
+    if (library == null)
+      return;
     if (searchBarContainer != null && topTitle != null) {
       if (tab == R.id.nav_explore) {
         searchBarContainer.setVisibility(View.VISIBLE);
-        if (filterScroll != null) filterScroll.setVisibility(View.VISIBLE);
+        if (filterScroll != null)
+          filterScroll.setVisibility(View.VISIBLE);
         topTitle.setVisibility(View.GONE);
       } else {
         searchBarContainer.setVisibility(View.GONE);
-        if (filterScroll != null) filterScroll.setVisibility(View.GONE);
+        if (filterScroll != null)
+          filterScroll.setVisibility(View.GONE);
         topTitle.setVisibility(View.VISIBLE);
-        if (tab == R.id.nav_loans) topTitle.setText(R.string.loans);
-        else if (tab == R.id.nav_manage) topTitle.setText(R.string.manage);
-        else topTitle.setText(R.string.profile);
+        if (tab == R.id.nav_loans)
+          topTitle.setText(R.string.loans);
+        else if (tab == R.id.nav_manage)
+          topTitle.setText(R.string.manage);
+        else
+          topTitle.setText(R.string.profile);
       }
     }
     setupFilterChips();
@@ -328,7 +367,8 @@ public final class MainActivity extends AppCompatActivity {
   }
 
   private void setupFilterChips() {
-    if (filterChips == null || library == null) return;
+    if (filterChips == null || library == null)
+      return;
     filterChips.removeAllViews();
 
     sortChip = new Chip(this, null, com.google.android.material.R.attr.chipStyle);
@@ -345,7 +385,8 @@ public final class MainActivity extends AppCompatActivity {
         v -> {
           sortChip.setChecked(sortBy != SortBy.DEFAULT);
           String[] labels = new String[SortBy.values().length];
-          for (int i = 0; i < SortBy.values().length; i++) labels[i] = SortBy.values()[i].label;
+          for (int i = 0; i < SortBy.values().length; i++)
+            labels[i] = SortBy.values()[i].label;
           new MaterialAlertDialogBuilder(this)
               .setTitle("Sắp xếp danh sách")
               .setSingleChoiceItems(
@@ -377,10 +418,12 @@ public final class MainActivity extends AppCompatActivity {
     Set<String> categories = new LinkedHashSet<>();
     categories.add("Tất cả");
     for (Book book : library.books) {
-      if (book.archived) continue;
+      if (book.archived)
+        continue;
       for (String part : book.category.split("[,;]")) {
         String name = part.trim();
-        if (!name.isEmpty()) categories.add(name);
+        if (!name.isEmpty())
+          categories.add(name);
       }
     }
     if (!categories.contains(category)) {
@@ -403,13 +446,13 @@ public final class MainActivity extends AppCompatActivity {
     categoryChip.setOnClickListener(v -> {
       categoryChip.setChecked(!category.equals("Tất cả"));
       new MaterialAlertDialogBuilder(this)
-        .setTitle("Chọn thể loại")
-        .setSingleChoiceItems(names, java.util.Arrays.asList(names).indexOf(category), (dialog, which) -> {
-          category = names[which];
-          categoryChip.setText(category.equals("Tất cả") ? "Thể loại" : category);
-          viewModel.setCategory(category);
-          dialog.dismiss();
-        }).setNegativeButton("Đóng", null).show();
+          .setTitle("Chọn thể loại")
+          .setSingleChoiceItems(names, java.util.Arrays.asList(names).indexOf(category), (dialog, which) -> {
+            category = names[which];
+            categoryChip.setText(category.equals("Tất cả") ? "Thể loại" : category);
+            viewModel.setCategory(category);
+            dialog.dismiss();
+          }).setNegativeButton("Đóng", null).show();
     });
     filterChips.addView(categoryChip);
 
@@ -431,27 +474,30 @@ public final class MainActivity extends AppCompatActivity {
   }
 
   private void updateSortChipDisplay() {
-    if (sortChip == null) return;
+    if (sortChip == null)
+      return;
     sortChip.setText(sortBy == SortBy.DEFAULT ? getString(R.string.sort)
         : getString(R.string.sort_selected, sortBy.label));
     sortChip.setChecked(sortBy != SortBy.DEFAULT);
   }
 
   void addBook() {
-    if (!busy) formDialogs.editBook(null);
+    if (!busy)
+      formDialogs.editBook(null);
   }
 
   LibraryViewModel libraryViewModel() {
     return viewModel;
   }
 
-
   void showExplore() {
-    if (!busy) navigation.setSelectedItemId(R.id.nav_explore);
+    if (!busy)
+      navigation.setSelectedItemId(R.id.nav_explore);
   }
 
   void confirm(String message, Runnable action) {
-    if (busy) return;
+    if (busy)
+      return;
     new MaterialAlertDialogBuilder(this)
         .setTitle("Xác nhận thao tác")
         .setMessage(message)

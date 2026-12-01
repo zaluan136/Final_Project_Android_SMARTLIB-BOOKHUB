@@ -31,16 +31,18 @@ public class AndroidFlowTest {
     Context appContext = InstrumentationRegistry.getInstrumentation().getTargetContext();
     File testDirectory = appContext.getDir("android_flow_tests", Context.MODE_PRIVATE);
     context = new ContextWrapper(appContext) {
-      @Override public File getFilesDir() { return testDirectory; }
+      @Override
+      public File getFilesDir() {
+        return testDirectory;
+      }
     };
     assertNotEquals(appContext.getFilesDir().getAbsolutePath(), context.getFilesDir().getAbsolutePath());
-    for (String suffix : new String[] {"", ".bak", ".new"})
+    for (String suffix : new String[] { "", ".bak", ".new" })
       new File(context.getFilesDir(), "bookhub-v1.json" + suffix).delete();
   }
 
   private void ready(ActivityScenario<MainActivity> scenario) throws Exception {
-    java.util.concurrent.atomic.AtomicBoolean ready =
-        new java.util.concurrent.atomic.AtomicBoolean();
+    java.util.concurrent.atomic.AtomicBoolean ready = new java.util.concurrent.atomic.AtomicBoolean();
     long until = System.currentTimeMillis() + 20000;
     while (!ready.get() && System.currentTimeMillis() < until) {
       scenario.onActivity(
@@ -51,11 +53,13 @@ public class AndroidFlowTest {
   }
 
   private boolean contains(View v, String text) {
-    if (v instanceof TextView && ((TextView) v).getText().toString().contains(text)) return true;
+    if (v instanceof TextView && ((TextView) v).getText().toString().contains(text))
+      return true;
     if (v instanceof android.view.ViewGroup) {
       android.view.ViewGroup group = (android.view.ViewGroup) v;
       for (int i = 0; i < group.getChildCount(); i++)
-        if (contains(group.getChildAt(i), text)) return true;
+        if (contains(group.getChildAt(i), text))
+          return true;
     }
     return false;
   }
@@ -82,24 +86,21 @@ public class AndroidFlowTest {
         nav.setSelectedItemId(R.id.nav_profile);
       });
       InstrumentationRegistry.getInstrumentation().waitForIdleSync();
-      scenario.onActivity(a ->
-          assertTrue(contains(a.findViewById(R.id.profile_container), "Quy định mượn sách")));
+      scenario.onActivity(a -> assertTrue(contains(a.findViewById(R.id.profile_container), "Quy định mượn sách")));
     }
   }
 
   @Test
   public void persistedLoanSurvivesRepositoryRecreationAndFailedMutation() throws Exception {
     LibraryStore store = new LibraryStore(context);
-    Library s =
-        store.change(20000, l -> l.reserve(Library.Role.READER, "reader-demo", "4", 20000, 20000));
+    Library s = store.change(20000, l -> l.reserve(Library.Role.READER, "reader-demo", "4", 20000, 20000));
     String id = s.loans.get(0).id;
     LibraryStore reopened = new LibraryStore(context);
     assertEquals(id, reopened.read(20000).loans.get(0).id);
     assertThrows(
         IllegalArgumentException.class,
-        () ->
-            reopened.change(
-                20000, l -> l.reserve(Library.Role.READER, "reader-demo", "4", 20000, 20000)));
+        () -> reopened.change(
+            20000, l -> l.reserve(Library.Role.READER, "reader-demo", "4", 20000, 20000)));
     assertEquals(1, reopened.read(20000).loans.size());
     assertEquals(0, reopened.read(20000).available("4"));
   }

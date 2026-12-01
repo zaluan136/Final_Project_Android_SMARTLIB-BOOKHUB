@@ -25,18 +25,46 @@ public class FirebaseViewModelTest {
   private static final class FakeRepository implements FirebaseDataSource {
     final List<Map<String, Object>> requests = new ArrayList<>();
     TaskCompletionSource<Void> completion;
-    public OnlineSession user() { return null; }
-    public void signOut() {}
-    public Task<Void> signIn(String email, String password) { return Tasks.forResult(null); }
-    public Task<Void> register(String email, String password) { return Tasks.forResult(null); }
-    public Task<Void> resetPassword(String email) { return Tasks.forResult(null); }
-    public Task<Void> sendVerification() { return Tasks.forResult(null); }
-    public Task<Void> refreshUser() { return Tasks.forResult(null); }
-    public Task<String> token() { return Tasks.forResult(null); }
-    public Task<List<OnlineBook>> books() { return Tasks.forResult(new ArrayList<>()); }
+
+    public OnlineSession user() {
+      return null;
+    }
+
+    public void signOut() {
+    }
+
+    public Task<Void> signIn(String email, String password) {
+      return Tasks.forResult(null);
+    }
+
+    public Task<Void> register(String email, String password) {
+      return Tasks.forResult(null);
+    }
+
+    public Task<Void> resetPassword(String email) {
+      return Tasks.forResult(null);
+    }
+
+    public Task<Void> sendVerification() {
+      return Tasks.forResult(null);
+    }
+
+    public Task<Void> refreshUser() {
+      return Tasks.forResult(null);
+    }
+
+    public Task<String> token() {
+      return Tasks.forResult(null);
+    }
+
+    public Task<List<OnlineBook>> books() {
+      return Tasks.forResult(new ArrayList<>());
+    }
+
     public Task<List<OnlineLoan>> loans(boolean staff, String userId) {
       return Tasks.forResult(new ArrayList<>());
     }
+
     public Task<Void> command(Map<String, Object> data) {
       requests.add(new HashMap<>(data));
       completion = new TaskCompletionSource<>();

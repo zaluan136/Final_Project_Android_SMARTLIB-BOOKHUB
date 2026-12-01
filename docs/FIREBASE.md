@@ -1,56 +1,43 @@
-# Kết nối Firebase cho BookHub
+# Firebase và backend SmartLib
 
-Project cấu hình đã nhận: `smartlib-bookhub`; Android package: `com.example.smartlibandbookhub`. File `app/google-services.json` được dùng cục bộ và không đưa vào Git. File này là cấu hình client, **không cấp quyền triển khai** Cloud Functions hay chỉnh Firestore Rules.
+Cấu hình dự án hiện dùng Firebase project `smartlib-bookhub` và package Android `com.example.smartlibandbookhub`. Cấu hình client `app/google-services.json` không thay thế thông tin xác thực quản trị. Không đưa service-account key, token hoặc mật khẩu vào repository.
 
-## Thiết lập trên Firebase Console
+## Kiến trúc hiện tại
 
-1. Authentication → Sign-in method → bật **Email/Password**. Bật chống dò email (email enumeration protection), đặt chính sách mật khẩu tối thiểu 12 ký tự phía Firebase. Kiểm tra mẫu email xác minh/đặt lại mật khẩu và ngôn ngữ phù hợp.
-2. Tạo Cloud Firestore ở **production mode**. Chọn vùng phù hợp (ưu tiên Singapore khi phù hợp dữ liệu của bạn); vị trí database không đổi dễ dàng sau khi tạo.
-3. Cloud Functions Gen 2 và lịch Cloud Scheduler cần project bật thanh toán **Blaze**. Xem giá và thiết lập cảnh báo ngân sách trước khi triển khai. Chưa có thao tác bật thanh toán hoặc triển khai từ phiên làm việc này.
-4. App Check → đăng ký Android app. Bản release dùng **Play Integrity** với thông tin chứng thư SHA-256 và cấu hình phân phối phù hợp. Bản debug dùng Debug provider: đăng ký debug token hiển thị trong Logcat của máy phát triển vào Console; không gửi token lên Git hoặc chat.
-5. Callable `bookhub` yêu cầu App Check. Các callable quản trị hiện kiểm tra Firebase Auth, email xác minh và custom claim role; chưa bật App Check cho web admin. Có thể bật enforcement Firestore sau khi kiểm tra app đã lấy token thành công. Không tắt Rules hoặc mở `allow read, write: if true` để xử lý lỗi.
+- Firebase Authentication xác thực email/mật khẩu; role được lấy từ custom claim `reader`, `librarian` hoặc `admin`.
+- Firestore lưu danh mục, phiếu và quy định. Rules trong repository cho phép đọc theo quyền và từ chối client ghi trực tiếp.
+- Android debug và các thao tác ghi/quản trị web gọi backend local ở `127.0.0.1:4174`; backend dùng Admin SDK và kiểm tra danh tính, role và nghiệp vụ.
+- Android release gọi callable Cloud Functions tại `asia-southeast1`. Tác vụ hết hạn theo lịch trong source chỉ hoạt động nếu Functions/Scheduler được cấu hình và triển khai.
+- Web tìm Hardcover qua backend để giữ token ở máy chủ. Google Books và Open Library là các nguồn khác; không có gì đảm bảo mỗi sách đủ metadata.
 
-## Triển khai từ máy của chủ project
+**Việc chuyển sang Spark không dùng Cloud Functions chưa hoàn tất.** Chưa được gỡ Functions hoặc cho client ghi trực tiếp trước khi có giao dịch, Rules và kiểm thử phù hợp. Không mở toàn bộ quyền Firestore để khắc phục lỗi.
 
-Cần Node.js 22, Firebase CLI và quyền triển khai trên project. Dùng đăng nhập tương tác trên máy của bạn, không gửi access token/service-account key cho người khác.
+## Thiết lập
 
-```sh
-npm install -g firebase-tools
-firebase login
-cd firebase
-firebase use smartlib-bookhub
-cd functions
-npm ci
-npm test
-npm run check
-cd ..
-firebase deploy --only firestore:rules,firestore:indexes,functions --project smartlib-bookhub
+1. Đăng ký app Android đúng package và đặt `google-services.json` tương ứng vào `app/`.
+2. Bật Email/Password trong Firebase Authentication; kiểm tra email xác minh và cấu hình Firestore của project.
+3. Dùng tài khoản admin/thủ thư đã được cấp custom claim để vào web. Admin SDK cần thông tin xác thực hợp lệ; tài khoản web không tự cấp cho chính nó quyền admin.
+4. App Check Android release sử dụng Play Integrity; cần cấu hình Firebase và chứng thư phù hợp trước khi kiểm thử bản release. Không đưa debug token lên Git hoặc chat.
+
+Chạy local theo [README](../README.md#chạy-web-và-backend-local). Backend cần Application Default Credentials hoặc `GOOGLE_APPLICATION_CREDENTIALS`; cấu hình Firebase client không cấp quyền Admin SDK. Không chia sẻ key hoặc dùng key trong APK/web.
+
+## Chạy kiểm thử
+
+Tại thư mục gốc trên Windows:
+
+```powershell
+npm.cmd run setup
+npm.cmd run test:backend
+npm.cmd run test:rules
+npm.cmd run android:check
 ```
 
-Region Functions là `asia-southeast1`, khớp Android client. Chờ indexes hoàn thành. Rules chặn toàn bộ ghi trực tiếp từ app; không cho phép client tự cấp role, sửa tồn kho, ngày đến hạn hoặc phí.
+Kiểm thử Rules dùng project giả lập `demo-smartlib-security`, không thay đổi dữ liệu thật. Các bài test hiện xác nhận quyền đọc và chặn ghi trực tiếp; chưa chứng minh giao dịch mượn trả, tính nhất quán kho hoặc xử lý đồng thời. Test Node kiểm tra policy riêng, không thay thế kiểm thử Firebase end-to-end.
 
-## Khởi tạo admin và quản lý vai trò
+Trước release cần kiểm tra ít nhất: hai người cùng đặt bản cuối; một người đặt trùng; tài khoản sai vai trò; hủy, bàn giao, gia hạn và trả; phí và ranh giới ngày Việt Nam; lỗi mạng/thử lại; App Check và kiểm thử trên thiết bị có dữ liệu thử nghiệm.
 
-Tài khoản chủ dự án có UID `edm47evBHnWIO4BgcU5sjrNL0323`. Xác minh email của tài khoản này rồi đăng nhập web. Nếu chưa có role admin, web hiện nút khởi tạo; callable `bootstrapInitialAdmin` chỉ cấp quyền cho UID này. Sau khi cấp role, đăng nhập lại.
+## Triển khai và giới hạn
 
-Admin có thể mở mục **Tài khoản** trên web để tạo độc giả/thủ thư/admin, đổi role và khóa tài khoản. Tạo tài khoản dùng Firebase Authentication; role được gán bằng callable Admin SDK, còn tài khoản mới nhận email xác minh. Không cần Application Default Credentials, Google Cloud CLI hay service-account key trên máy chạy web.
+Không mặc định triển khai Rules, indexes hoặc Functions chỉ vì build/test thành công. So sánh cấu hình với project đích và kiểm thử trước khi triển khai. Nếu tiếp tục dùng Functions, cần xác nhận trạng thái dịch vụ và yêu cầu thanh toán của project; trong kiến trúc hiện tại không thể khẳng định bản release hoạt động chỉ với Spark.
 
-Danh mục mẫu có thể được tạo từ web sau khi đăng nhập admin. Công cụ `firebase/functions/tools/admin.js` vẫn là công cụ tùy chọn dành cho máy vận hành tin cậy; không dùng key của nó trong app/web hoặc Git. Role mặc định là `reader`; role hợp lệ là `reader`, `librarian` và `admin`. Người dùng cần đăng nhập lại sau khi đổi role để lấy custom claim mới.
-
-## Kiểm thử bắt buộc trước khi dùng thật
-
-- Hai độc giả tranh bản sách cuối cùng: chỉ một giao dịch thành công; tồn kho không âm.
-- Hai thiết bị cùng một độc giả đặt cùng sách: chỉ một phiếu active.
-- Độc giả không đọc phiếu người khác, không tự sửa role/stock/dueDay bằng SDK hay REST.
-- Token chưa xác minh email và App Check thiếu/không hợp lệ phải bị từ chối.
-- Mất mạng sau khi gửi thao tác: nút “Thử lại” dùng cùng request ID, không bàn giao/trả/giữ sách lần hai.
-- Thử cấp/hạ quyền, mượn quá hạn, phí sát ranh giới ngày UTC+7 và job hết hạn.
-- Không gọi staging là production trước khi test Rules và transaction bằng Firestore emulator hoặc project thử nghiệm.
-
-Các test Node hiện kiểm tra policy thuần, **chưa kiểm tra các giao dịch hoặc Rules trên Firestore**. Chưa xác nhận backend đã triển khai hay Auth/App Check đã bật trên Console. Không dùng dữ liệu cá nhân thật trước khi hoàn thành các bước này.
-
-## Phạm vi online hiện tại
-
-App hỗ trợ đăng nhập/đăng ký/xác minh/khôi phục mật khẩu, đọc danh mục/phiếu, đặt ngày hẹn trong 7 ngày, bàn giao, hủy, gia hạn và trả sách. Admin và thủ thư dùng app cho nghiệp vụ thư viện; web cho phép hai role này quản lý sách, bàn giao/trả và theo dõi phiếu. Admin có thêm quản lý tài khoản và quy định. Web gọi callable Functions trực tiếp, không phụ thuộc API cục bộ hoặc ADC.
-
-Cloud Functions và Rules trong source chưa được triển khai từ phiên làm việc này. Khi chạy web với Firebase thật, phải triển khai backend trước. Danh mục web tải tối đa 500 sách/phiếu; app tải tối đa 100. Hàng chờ online, thông báo đẩy, QR/barcode/RFID, sơ đồ thư viện, phạt hư hỏng/mất và phân trang chưa triển khai. Dữ liệu offline demo và tài khoản online độc lập nhau.
+Không có job tự động hết hạn khi chỉ chạy backend local. Hàng chờ online, thông báo đẩy, QR/barcode/RFID, sơ đồ thư viện và xử lý sách hỏng/mất chưa hoàn chỉnh. Nội dung này thuộc hướng phát triển, không mô tả là đã hoạt động.

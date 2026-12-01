@@ -17,7 +17,8 @@
         android:textColor="?attr/colorOnSurfaceVariant" />
     <com.google.android.material.textfield.TextInputLayout
         style="?attr/textInputOutlinedStyle" android:layout_width="match_parent"
-        android:layout_height="wrap_content" android:layout_marginTop="24dp" android:hint="@string/login_email">
+        android:layout_height="wrap_content" android:layout_marginTop="24dp"
+        android:hint="@string/login_email">
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/login_email" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:inputType="textEmailAddress"
@@ -25,7 +26,8 @@
     </com.google.android.material.textfield.TextInputLayout>
     <com.google.android.material.textfield.TextInputLayout
         style="?attr/textInputOutlinedStyle" android:layout_width="match_parent"
-        android:layout_height="wrap_content" android:layout_marginTop="12dp" android:hint="@string/login_password"
+        android:layout_height="wrap_content" android:layout_marginTop="12dp"
+        android:hint="@string/login_password"
         app:endIconMode="password_toggle">
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/login_password" android:layout_width="match_parent"
@@ -39,7 +41,8 @@
     <com.google.android.material.button.MaterialButton
         android:id="@+id/login_register" style="?attr/materialButtonTonalStyle"
         android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:layout_marginTop="8dp" android:minHeight="48dp" android:text="@string/login_register" />
+        android:layout_marginTop="8dp" android:minHeight="48dp"
+        android:text="@string/login_register" />
     <com.google.android.material.button.MaterialButton
         android:id="@+id/login_reset" style="@style/Widget.Material3.Button.TextButton"
         android:layout_width="match_parent" android:layout_height="wrap_content"

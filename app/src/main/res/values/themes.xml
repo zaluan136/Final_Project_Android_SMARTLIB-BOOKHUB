@@ -61,19 +61,23 @@
         <item name="shapeAppearanceCornerExtraLarge">@style/ShapeAppearance.BookHub.ExtraLargeComponent</item>
     </style>
 
-    <style name="ShapeAppearance.BookHub.SmallComponent" parent="ShapeAppearance.Material3.Corner.Small">
+    <style name="ShapeAppearance.BookHub.SmallComponent"
+        parent="ShapeAppearance.Material3.Corner.Small">
         <item name="cornerSize">8dp</item>
     </style>
 
-    <style name="ShapeAppearance.BookHub.MediumComponent" parent="ShapeAppearance.Material3.Corner.Medium">
+    <style name="ShapeAppearance.BookHub.MediumComponent"
+        parent="ShapeAppearance.Material3.Corner.Medium">
         <item name="cornerSize">16dp</item>
     </style>
 
-    <style name="ShapeAppearance.BookHub.LargeComponent" parent="ShapeAppearance.Material3.Corner.Large">
+    <style name="ShapeAppearance.BookHub.LargeComponent"
+        parent="ShapeAppearance.Material3.Corner.Large">
         <item name="cornerSize">20dp</item>
     </style>
 
-    <style name="ShapeAppearance.BookHub.ExtraLargeComponent" parent="ShapeAppearance.Material3.Corner.ExtraLarge">
+    <style name="ShapeAppearance.BookHub.ExtraLargeComponent"
+        parent="ShapeAppearance.Material3.Corner.ExtraLarge">
         <item name="cornerSize">28dp</item>
     </style>
 </resources>

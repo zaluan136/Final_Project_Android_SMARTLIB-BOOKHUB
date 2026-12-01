@@ -190,17 +190,16 @@ public class LibraryTest {
     Book old = s.book("1");
     reserve("a", "1");
     reserve("b", "1");
-    Book edit =
-        new Book(
-            old.id,
-            old.title,
-            old.author,
-            old.category,
-            old.isbn,
-            old.shelf,
-            old.description,
-            1,
-            old.color);
+    Book edit = new Book(
+        old.id,
+        old.title,
+        old.author,
+        old.category,
+        old.isbn,
+        old.shelf,
+        old.description,
+        1,
+        old.color);
     reject(() -> s.saveBook(Role.ADMIN, edit, DAY));
     assertEquals(3, s.book("1").copies);
     edit.copies = 4;
@@ -214,17 +213,16 @@ public class LibraryTest {
   public void stockIncreasePromotesWaitingRequests() {
     Loan a = reserve("a", "4"), b = reserve("b", "4");
     Book old = s.book("4");
-    Book edit =
-        new Book(
-            old.id,
-            old.title,
-            old.author,
-            old.category,
-            old.isbn,
-            old.shelf,
-            old.description,
-            2,
-            old.color);
+    Book edit = new Book(
+        old.id,
+        old.title,
+        old.author,
+        old.category,
+        old.isbn,
+        old.shelf,
+        old.description,
+        2,
+        old.color);
     s.saveBook(Role.ADMIN, edit, DAY);
     assertEquals(Status.RESERVED, b.status);
     assertEquals(0, s.available("4"));
@@ -232,7 +230,8 @@ public class LibraryTest {
 
   @Test
   public void seedIsbnsHaveValidCheckDigits() {
-    for (Book b : s.books) assertTrue(b.title, Library.validIsbn(b.isbn));
+    for (Book b : s.books)
+      assertTrue(b.title, Library.validIsbn(b.isbn));
   }
 
   @Test

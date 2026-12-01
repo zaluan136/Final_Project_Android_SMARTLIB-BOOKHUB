@@ -7,6 +7,7 @@ public final class BookHubApplication extends Application {
   @Override
   public void onCreate() {
     super.onCreate();
-    if (!FirebaseApp.getApps(this).isEmpty()) FirebaseSecurity.install();
+    if (!FirebaseApp.getApps(this).isEmpty())
+      FirebaseSecurity.install();
   }
 }

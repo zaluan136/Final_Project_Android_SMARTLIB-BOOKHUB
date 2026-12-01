@@ -73,7 +73,6 @@ final class LoanRowBinder {
     }
   }
 
-
   static String status(Loan l, long today) {
     switch (l.status) {
       case RESERVED:
