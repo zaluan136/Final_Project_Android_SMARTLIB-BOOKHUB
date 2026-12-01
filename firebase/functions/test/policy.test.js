@@ -43,16 +43,19 @@ test("stock limit, overdue, role and invalid dates are rejected", () => {
   ])
     assert.throws(() => P.reserve(...args, 20000, rules));
 });
-test("checkout requires staff and exact pickup day", () => {
-  assert.throws(() => P.transition("checkout", reader, loan, 20000, rules));
-  assert.throws(() => P.transition("checkout", staff, loan, 20001, rules));
-  assert.equal(
-    P.transition("checkout", staff, loan, 20000, rules).dueDay,
-    20014,
-  );
+test("approval and checkout require staff and the correct state and date", () => {
+  assert.throws(() => P.transition("approve", reader, loan, 20000, rules));
+  assert.throws(() => P.transition("approve", staff, loan, 20001, rules));
+  assert.throws(() => P.transition("checkout", staff, loan, 20000, rules));
+  const approved = P.transition("approve", staff, loan, 20000, rules);
+  assert.equal(approved.status, "APPROVED");
+  assert.throws(() => P.transition("checkout", reader, approved, 20000, rules));
+  assert.throws(() => P.transition("checkout", staff, approved, 20001, rules));
+  assert.equal(P.transition("checkout", staff, approved, 20000, rules).dueDay, 20014);
 });
 test("full lifecycle uses snapshotted fine and preserves input", () => {
-  const borrowed = P.transition("checkout", staff, loan, 20000, rules);
+  const approved = P.transition("approve", staff, loan, 20000, rules);
+  const borrowed = P.transition("checkout", staff, approved, 20000, rules);
   const returned = P.transition("return", staff, borrowed, 20016, {
     ...rules,
     dailyFine: 9000,
@@ -62,7 +65,8 @@ test("full lifecycle uses snapshotted fine and preserves input", () => {
   assert.throws(() => P.transition("return", staff, returned, 20016, rules));
 });
 test("renewal requires owner, not overdue and remaining allowance", () => {
-  const b = P.transition("checkout", staff, loan, 20000, rules);
+  const approved = P.transition("approve", staff, loan, 20000, rules);
+  const b = P.transition("checkout", staff, approved, 20000, rules);
   assert.throws(() =>
     P.transition("renew", { uid: "bob", role: "reader" }, b, 20000, rules),
   );

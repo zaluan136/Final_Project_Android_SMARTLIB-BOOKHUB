@@ -51,13 +51,19 @@ function transition(command, user, loan, today, policy) {
     );
     ensure(loan.status === "RESERVED", "Chỉ được hủy phiếu chưa nhận sách.");
     next.status = "CANCELLED";
+  } else if (command === "approve") {
+    staff(user);
+    ensure(loan.status === "RESERVED" && loan.pickupDay >= today, "Phiếu không thể duyệt.");
+    next.status = "APPROVED";
+    next.approvedDay = today;
   } else if (command === "checkout") {
     staff(user);
     ensure(
-      loan.status === "RESERVED" && loan.pickupDay === today,
+      loan.status === "APPROVED" && loan.pickupDay === today,
       "Phiếu phải sẵn sàng và đúng ngày hẹn.",
     );
     next.status = "BORROWED";
+    next.checkoutDay = today;
     next.dueDay = today + policy.loanDays;
     next.finePerDay = policy.dailyFine;
   } else if (command === "renew") {
@@ -82,7 +88,7 @@ function transition(command, user, loan, today, policy) {
   } else if (command === "expire") {
     ensure(user.role === "system", "Chỉ tác vụ máy chủ được xử lý hết hạn.");
     ensure(
-      loan.status === "RESERVED" && loan.pickupDay < today,
+      ["RESERVED", "APPROVED"].includes(loan.status) && loan.pickupDay < today,
       "Phiếu chưa hết hạn.",
     );
     next.status = "EXPIRED";

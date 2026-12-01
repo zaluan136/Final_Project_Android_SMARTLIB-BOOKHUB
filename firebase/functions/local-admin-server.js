@@ -107,10 +107,25 @@ async function handle(req, res) {
   }
 }
 
+let expiryRunning = false;
+async function expireLocalReservations() {
+  if (expiryRunning) return;
+  expiryRunning = true;
+  try {
+    await functions.expireReservations.run({});
+  } catch (error) {
+    console.error("Không thể xử lý phiếu hết hạn:", error.message);
+  } finally {
+    expiryRunning = false;
+  }
+}
+
 http
   .createServer((req, res) =>
     handle(req, res).catch(() => send(res, 500, { error: "Lỗi máy chủ." })),
   )
-  .listen(port, "127.0.0.1", () =>
-    console.log(`SmartLib local API: http://127.0.0.1:${port}`),
-  );
+  .listen(port, "127.0.0.1", () => {
+    console.log(`SmartLib local API: http://127.0.0.1:${port}`);
+    expireLocalReservations();
+    setInterval(expireLocalReservations, 30 * 60 * 1000);
+  });

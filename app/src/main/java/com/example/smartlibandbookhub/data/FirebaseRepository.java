@@ -108,8 +108,16 @@ public final class FirebaseRepository implements FirebaseDataSource {
       checkTask(task);
       List<OnlineLoan> loans = new ArrayList<>();
       for (DocumentSnapshot loan : task.getResult().getDocuments()) {
-        loans.add(new OnlineLoan(loan.getId(), loan.getString("title"),
-            loan.getString("status"), loan.getLong("dueDay")));
+        OnlineLoan item = new OnlineLoan(loan.getId(), loan.getString("title"),
+            loan.getString("status"), loan.getLong("dueDay"));
+        item.readerId = loan.getString("readerId");
+        item.bookId = loan.getString("bookId");
+        item.pickupDay = loan.getLong("pickupDay");
+        item.returnDay = loan.getLong("returnDay");
+        item.approvedDay = loan.getLong("approvedDay");
+        item.checkoutDay = loan.getLong("checkoutDay");
+        item.createdAt = loan.getDate("createdAt");
+        loans.add(item);
       }
       return loans;
     });

@@ -107,6 +107,14 @@ public final class FirebaseActivity extends AppCompatActivity {
     }
     label("Vai trò: " + roleLabel(state.role), 14);
     button("Làm mới dữ liệu", viewModel::refresh);
+    button("Quét mã sách", () -> scanBook(state.books, state.role));
+    button("Thẻ thư viện của tôi", () -> showLibraryCard(state.loans));
+    if (state.role.equals("admin") || state.role.equals("librarian"))
+      button("Quét thẻ để xử lý mượn trả", () -> scanReader(state));
+    if ("reader".equals(state.role)) {
+      showLoanAlerts(state.loans);
+      showRecommendations(state);
+    }
     label("Danh mục sách", 22);
     if (state.role.equals("admin") || state.role.equals("librarian")) {
       button("Thêm sách", this::addOnlineBook);
@@ -121,6 +129,7 @@ public final class FirebaseActivity extends AppCompatActivity {
           + LibraryFormat.displayText(book.category) + "\nSố trang: "
           + (book.pageCount == null || book.pageCount == 0 ? "—" : book.pageCount)
           + "\nTóm tắt: " + LibraryFormat.displayText(book.description), 14);
+      button("Xem vị trí: " + book.title, () -> showShelfMap(book, state.books));
       if ("reader".equals(state.role)) {
         button("Chọn ngày nhận sách: " + book.title, () -> choosePickupDay(book.id));
       }
@@ -132,18 +141,237 @@ public final class FirebaseActivity extends AppCompatActivity {
     for (OnlineLoan loan : state.loans) {
       String status = loan.status;
       label(loan.title + "\n" + loanStatusLabel(status), 16);
+      if (loan.createdAt != null)
+        label("Ngày đặt: " + new java.text.SimpleDateFormat("dd/MM/yyyy", new java.util.Locale("vi", "VN")).format(loan.createdAt), 14);
+      if (loan.approvedDay != null && loan.approvedDay > 0)
+        label("Ngày duyệt: " + LibraryFormat.date(loan.approvedDay), 14);
+      if (loan.checkoutDay != null && loan.checkoutDay > 0)
+        label("Ngày nhận sách: " + LibraryFormat.date(loan.checkoutDay), 14);
+      if (loan.pickupDay != null && loan.pickupDay > 0)
+        label("Ngày hẹn nhận: " + LibraryFormat.date(loan.pickupDay), 14);
+      if (loan.returnDay != null && loan.returnDay > 0)
+        label("Ngày trả: " + LibraryFormat.date(loan.returnDay), 14);
       Long due = loan.dueDay;
       if (due != null && due > 0) {
         label("Hạn trả: " + LibraryFormat.date(due), 14);
+        if ("BORROWED".equals(status)) {
+          long today = Math.floorDiv(System.currentTimeMillis() + 7 * 3600000L, 86400000L);
+          long remaining = due - today;
+          if (remaining < 0)
+            label("Đã quá hạn " + (-remaining) + " ngày", 14);
+          else if (remaining == 0)
+            label("Đến hạn trả hôm nay", 14);
+          else if (remaining <= 3)
+            label("Còn " + remaining + " ngày đến hạn trả", 14);
+        }
       }
       if ("BORROWED".equals(status)) {
         button(staff ? "Xác nhận trả sách" : "Gia hạn",
             () -> loanCommand(staff ? "return" : "renew", loan.id));
       }
       if ("RESERVED".equals(status)) {
-        button(staff ? "Xác nhận bàn giao" : "Hủy yêu cầu",
-            () -> loanCommand(staff ? "checkout" : "cancel", loan.id));
+        button(staff ? "Duyệt yêu cầu" : "Hủy yêu cầu",
+            () -> loanCommand(staff ? "approve" : "cancel", loan.id));
       }
+      if (staff && "APPROVED".equals(status))
+        button("Xác nhận bàn giao", () -> loanCommand("checkout", loan.id));
+    }
+  }
+
+  private void showLoanAlerts(java.util.List<OnlineLoan> loans) {
+    long today = Math.floorDiv(System.currentTimeMillis() + 7 * 3600000L, 86400000L);
+    java.util.List<String> alerts = new java.util.ArrayList<>();
+    for (OnlineLoan loan : loans) {
+      if ("APPROVED".equals(loan.status) && loan.pickupDay != null && loan.pickupDay >= today) {
+        alerts.add(loan.title + ": đã duyệt, nhận ngày " + LibraryFormat.date(loan.pickupDay));
+      } else if ("BORROWED".equals(loan.status) && loan.dueDay != null && loan.dueDay > 0) {
+        long remaining = loan.dueDay - today;
+        if (remaining < 0)
+          alerts.add(loan.title + ": quá hạn " + (-remaining) + " ngày");
+        else if (remaining == 0)
+          alerts.add(loan.title + ": đến hạn trả hôm nay");
+        else if (remaining <= 3)
+          alerts.add(loan.title + ": còn " + remaining + " ngày đến hạn trả");
+      }
+    }
+    if (!alerts.isEmpty()) {
+      label("Thông báo mượn sách", 22);
+      for (String alert : alerts) label(alert, 15);
+    }
+  }
+
+  private void showShelfMap(OnlineBook selected, java.util.List<OnlineBook> books) {
+    String shelf = selected.shelf == null ? "" : selected.shelf.trim();
+    if (shelf.isEmpty()) {
+      message("Sách chưa được gán vị trí kệ.");
+      return;
+    }
+    java.util.Set<String> names = new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+    for (OnlineBook book : books)
+      if (book.shelf != null && !book.shelf.trim().isEmpty())
+        names.add(book.shelf.trim());
+    LinearLayout layout = new LinearLayout(this);
+    layout.setOrientation(LinearLayout.VERTICAL);
+    int padding = Math.round(16 * getResources().getDisplayMetrics().density);
+    layout.setPadding(padding, padding, padding, padding);
+    TextView notice = new TextView(this);
+    notice.setText("Sơ đồ minh họa theo danh sách kệ, không phản ánh vị trí thực tế.\nKệ của sách: " + shelf);
+    layout.addView(notice);
+    android.widget.GridLayout grid = new android.widget.GridLayout(this);
+    grid.setColumnCount(2);
+    for (String name : names) {
+      TextView tile = new TextView(this);
+      tile.setText(name.equalsIgnoreCase(shelf) ? "● " + name : name);
+      tile.setGravity(android.view.Gravity.CENTER);
+      tile.setPadding(padding, padding, padding, padding);
+      tile.setBackgroundColor(name.equalsIgnoreCase(shelf) ? 0xffb8efdc : 0xffe6ebe7);
+      tile.setTextColor(android.graphics.Color.BLACK);
+      android.widget.GridLayout.LayoutParams params = new android.widget.GridLayout.LayoutParams();
+      params.width = Math.round(130 * getResources().getDisplayMetrics().density);
+      params.setMargins(4, 4, 4, 4);
+      grid.addView(tile, params);
+    }
+    layout.addView(grid);
+    android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+    scroll.addView(layout);
+    new MaterialAlertDialogBuilder(this).setTitle("Vị trí sách")
+        .setView(scroll).setPositiveButton("Đóng", null).show();
+  }
+
+  private void scanBook(java.util.List<OnlineBook> books, String role) {
+    com.google.mlkit.vision.codescanner.GmsBarcodeScanning.getClient(this)
+        .startScan()
+        .addOnSuccessListener(barcode -> {
+          String value = barcode.getRawValue();
+          if (value == null) {
+            message("Không đọc được mã sách.");
+            return;
+          }
+          java.util.List<OnlineBook> matches = new java.util.ArrayList<>();
+          for (OnlineBook book : books) {
+            if (value.equals(book.id) || (book.isbn != null && !book.isbn.trim().isEmpty()
+                && value.replace("-", "").equals(book.isbn.trim().replace("-", ""))))
+              matches.add(book);
+          }
+          if (matches.isEmpty()) {
+            message("Không tìm thấy sách có mã này trong danh mục.");
+            return;
+          }
+          String[] names = new String[matches.size()];
+          for (int i = 0; i < matches.size(); i++)
+            names[i] = matches.get(i).title;
+          new MaterialAlertDialogBuilder(this).setTitle("Sách tìm được")
+              .setItems(names, (dialog, index) -> {
+                OnlineBook book = matches.get(index);
+                MaterialAlertDialogBuilder details = new MaterialAlertDialogBuilder(this)
+                    .setTitle(book.title)
+                    .setMessage("Tác giả: " + LibraryFormat.displayText(book.author)
+                        + "\nVị trí: " + LibraryFormat.displayText(book.shelf)
+                        + "\nSố bản có sẵn: " + book.available)
+                    .setNegativeButton("Đóng", null);
+                if ("reader".equals(role))
+                  details.setPositiveButton("Đặt lịch", (d, w) -> choosePickupDay(book.id));
+                details.show();
+              }).setNegativeButton("Đóng", null).show();
+        })
+        .addOnFailureListener(e -> message("Không thể mở trình quét. Kiểm tra Google Play services và thử lại."));
+  }
+
+  private void scanReader(FirebaseViewModel.State state) {
+    com.google.mlkit.vision.codescanner.GmsBarcodeScanning.getClient(this).startScan()
+        .addOnSuccessListener(card -> {
+          String value = card.getRawValue();
+          if (value == null || !value.startsWith("smartlib:reader:")) {
+            message("Đây không phải thẻ độc giả SmartLib.");
+            return;
+          }
+          String readerId = value.substring("smartlib:reader:".length());
+          com.google.mlkit.vision.codescanner.GmsBarcodeScanning.getClient(this).startScan()
+              .addOnSuccessListener(code -> {
+                String bookCode = code.getRawValue();
+                java.util.Set<String> bookIds = new java.util.HashSet<>();
+                if (bookCode != null) {
+                  for (OnlineBook book : state.books)
+                    if (bookCode.equals(book.id) || (book.isbn != null && !book.isbn.trim().isEmpty()
+                        && bookCode.replace("-", "").equals(book.isbn.trim().replace("-", ""))))
+                      bookIds.add(book.id);
+                }
+                java.util.List<OnlineLoan> matches = new java.util.ArrayList<>();
+                for (OnlineLoan loan : state.loans)
+                  if (readerId.equals(loan.readerId) && bookIds.contains(loan.bookId)
+                      && ("APPROVED".equals(loan.status) || "BORROWED".equals(loan.status)))
+                    matches.add(loan);
+                if (matches.isEmpty()) {
+                  message("Không tìm thấy phiếu đang xử lý cho thẻ và sách này trong 100 phiếu đã tải.");
+                  return;
+                }
+                String[] choices = new String[matches.size()];
+                for (int i = 0; i < matches.size(); i++)
+                  choices[i] = matches.get(i).title + " - " + loanStatusLabel(matches.get(i).status);
+                new MaterialAlertDialogBuilder(this).setTitle("Chọn phiếu")
+                    .setItems(choices, (dialog, index) -> {
+                      OnlineLoan loan = matches.get(index);
+                      loanCommand("APPROVED".equals(loan.status) ? "checkout" : "return", loan.id);
+                    }).setNegativeButton("Hủy", null).show();
+              }).addOnFailureListener(e -> message("Không thể quét mã sách."));
+        }).addOnFailureListener(e -> message("Không thể quét thẻ độc giả."));
+  }
+
+  private void showRecommendations(FirebaseViewModel.State state) {
+    java.util.Set<String> categories = new java.util.HashSet<>();
+    java.util.Set<String> readIds = new java.util.HashSet<>();
+    for (OnlineLoan loan : state.loans)
+      if (loan.bookId != null) readIds.add(loan.bookId);
+    for (OnlineBook book : state.books)
+      if (readIds.contains(book.id) && book.category != null && !book.category.trim().isEmpty())
+        categories.add(book.category.trim().toLowerCase(java.util.Locale.ROOT));
+    java.util.List<OnlineBook> suggestions = new java.util.ArrayList<>();
+    for (OnlineBook book : state.books)
+      if (!readIds.contains(book.id) && book.category != null
+          && categories.contains(book.category.trim().toLowerCase(java.util.Locale.ROOT)))
+        suggestions.add(book);
+    if (!suggestions.isEmpty()) {
+      label("Gợi ý theo thể loại đã mượn", 22);
+      for (int i = 0; i < Math.min(3, suggestions.size()); i++) {
+        OnlineBook book = suggestions.get(i);
+        button(book.title + " - " + book.category, () -> choosePickupDay(book.id));
+      }
+    }
+  }
+
+  private void showLibraryCard(java.util.List<OnlineLoan> loans) {
+    com.google.firebase.auth.FirebaseUser user = com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();
+    if (user == null) {
+      message("Vui lòng đăng nhập lại.");
+      return;
+    }
+    try {
+      String value = "smartlib:reader:" + user.getUid();
+      com.google.zxing.common.BitMatrix matrix = new com.google.zxing.MultiFormatWriter()
+          .encode(value, com.google.zxing.BarcodeFormat.QR_CODE, 600, 600);
+      android.graphics.Bitmap bitmap = android.graphics.Bitmap.createBitmap(600, 600, android.graphics.Bitmap.Config.RGB_565);
+      for (int y = 0; y < 600; y++)
+        for (int x = 0; x < 600; x++)
+          bitmap.setPixel(x, y, matrix.get(x, y) ? android.graphics.Color.BLACK : android.graphics.Color.WHITE);
+      android.widget.ImageView image = new android.widget.ImageView(this);
+      image.setImageBitmap(bitmap);
+      image.setContentDescription("Mã thẻ thư viện");
+      image.setAdjustViewBounds(true);
+      int count = 0;
+      Long nearest = null;
+      for (OnlineLoan loan : loans) {
+        if ("BORROWED".equals(loan.status)) {
+          count++;
+          if (loan.dueDay != null && loan.dueDay > 0 && (nearest == null || loan.dueDay < nearest))
+            nearest = loan.dueDay;
+        }
+      }
+      String summary = user.getEmail() + "\nĐang mượn: " + count
+          + "\nHạn trả gần nhất: " + (nearest == null ? "Chưa có" : LibraryFormat.date(nearest));
+      new MaterialAlertDialogBuilder(this).setTitle("Thẻ thư viện")
+          .setMessage(summary).setView(image).setPositiveButton("Đóng", null).show();
+    } catch (com.google.zxing.WriterException e) {
+      message("Không thể tạo mã thẻ thư viện.");
     }
   }
 
@@ -153,6 +381,8 @@ public final class FirebaseActivity extends AppCompatActivity {
     switch (status) {
       case "RESERVED":
         return "Đã đặt lịch";
+      case "APPROVED":
+        return "Đã duyệt";
       case "BORROWED":
         return "Đang mượn";
       case "RETURNED":

@@ -429,6 +429,7 @@ async function mutate(user, data) {
   P.ensure(
     [
       "reserve",
+      "approve",
       "checkout",
       "renew",
       "return",
@@ -670,7 +671,7 @@ exports.expireReservations = onSchedule(
   async () => {
     const overdue = await db
       .collection("loans")
-      .where("status", "==", "RESERVED")
+      .where("status", "in", ["RESERVED", "APPROVED"])
       .where("pickupDay", "<", P.day())
       .limit(200)
       .get();

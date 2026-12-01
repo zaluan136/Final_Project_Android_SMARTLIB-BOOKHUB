@@ -43,6 +43,7 @@ const localCall =
 const bootstrapInitialAdmin = localCall("bootstrapInitialAdmin");
 const adminUsersCall = localCall("adminUsers");
 const adminLibraryCall = localCall("adminLibrary");
+const bookhubCall = localCall("bookhub");
 const hardcoverSearch = localCall("hardcoverSearch");
 const $ = (id) => document.getElementById(id);
 const escapeHtml = (value) =>
@@ -312,11 +313,13 @@ async function openPage(page) {
                 ? "<button onclick=\"returnLoan('" +
                   escapeHtml(x.id) +
                   "')\">Ghi nhận trả</button>"
-                : x.status === "RESERVED" && x.pickupDay === today
+                : x.status === "RESERVED"
+                  ? "<button onclick=\"approveLoan('" + escapeHtml(x.id) + "')\">Duyệt phiếu</button>"
+                : x.status === "APPROVED" && x.pickupDay === today
                   ? "<button onclick=\"checkoutLoan('" +
                     escapeHtml(x.id) +
                     "')\">Bàn giao sách</button>"
-                  : x.status === "RESERVED"
+                  : x.status === "APPROVED"
                     ? "Chờ ngày hẹn"
                     : "—";
             return (
@@ -901,6 +904,16 @@ function openBookDialog(book = null) {
   };
   dialog.showModal();
 }
+window.approveLoan = async (id) => {
+  if (!confirm("Xác nhận duyệt phiếu đặt sách?")) return;
+  try {
+    await bookhubCall({ command: "approve", loanId: id, requestId: crypto.randomUUID() });
+    notify("Đã duyệt phiếu.");
+    await openPage("loans");
+  } catch (error) {
+    notify(callableError(error));
+  }
+};
 window.returnLoan = async (id) => {
   if (!confirm("Xác nhận đã nhận lại sách?")) return;
   try {
