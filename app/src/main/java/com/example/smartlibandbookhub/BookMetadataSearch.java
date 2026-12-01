@@ -7,6 +7,7 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -64,7 +65,7 @@ final class BookMetadataSearch {
   private static void load(String query, String language, List<Result> results, Set<String> seen)
       throws Exception {
     String url = "https://www.googleapis.com/books/v1/volumes?q="
-        + URLEncoder.encode(query, "UTF-8") + "&maxResults=30&projection=full&langRestrict=" + language;
+        + URLEncoder.encode(query, StandardCharsets.UTF_8) + "&maxResults=30&projection=full&langRestrict=" + language;
     HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
     try {
       connection.setConnectTimeout(7000);
@@ -81,7 +82,7 @@ final class BookMetadataSearch {
           out.write(buffer, 0, count);
         }
       }
-      JSONArray items = new JSONObject(out.toString("UTF-8")).optJSONArray("items");
+      JSONArray items = new JSONObject(out.toString(StandardCharsets.UTF_8)).optJSONArray("items");
       if (items == null)
         return;
       for (int i = 0; i < items.length(); i++) {

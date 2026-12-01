@@ -138,7 +138,7 @@ public final class FirebaseRepository implements FirebaseDataSource {
               String message = "Không thể xử lý yêu cầu.";
               try (java.io.InputStream in = connection.getErrorStream()) {
                 if (in != null) {
-                  java.util.Scanner scanner = new java.util.Scanner(in, StandardCharsets.UTF_8.name())
+                  java.util.Scanner scanner = new java.util.Scanner(in, StandardCharsets.UTF_8)
                       .useDelimiter("\\A");
                   if (scanner.hasNext())
                     message = new org.json.JSONObject(scanner.next()).optString("error", message);
