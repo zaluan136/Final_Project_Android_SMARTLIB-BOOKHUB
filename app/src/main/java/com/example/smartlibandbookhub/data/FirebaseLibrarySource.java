@@ -6,9 +6,15 @@ import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.FieldPath;
 import com.google.firebase.firestore.Query;
+import com.google.firebase.firestore.QuerySnapshot;
 import com.google.firebase.firestore.Source;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 public final class FirebaseLibrarySource implements LibraryDataSource {
   private final FirebaseFirestore database = FirebaseFirestore.getInstance();
@@ -22,6 +28,19 @@ public final class FirebaseLibrarySource implements LibraryDataSource {
   private static long number(DocumentSnapshot document, String field) {
     Long value = document.getLong(field);
     return value == null ? 0L : value;
+  }
+
+  private List<DocumentSnapshot> readAll(Query source) throws Exception {
+    List<DocumentSnapshot> documents = new ArrayList<>();
+    Query query = source.orderBy(FieldPath.documentId()).limit(100);
+    DocumentSnapshot cursor = null;
+    while (true) {
+      QuerySnapshot page = Tasks.await((cursor == null ? query : query.startAfter(cursor)).get(Source.SERVER));
+      List<DocumentSnapshot> batch = page.getDocuments();
+      documents.addAll(batch);
+      if (batch.size() < 100) return documents;
+      cursor = batch.get(batch.size() - 1);
+    }
   }
 
   @Override
@@ -40,18 +59,25 @@ public final class FirebaseLibrarySource implements LibraryDataSource {
       library.maxRenewals = (int) number(settings, "maxRenewals");
       library.dailyFine = number(settings, "dailyFine");
     }
-    for (DocumentSnapshot document : Tasks.await(database.collection("books")
-        .whereEqualTo("archived", false).limit(100).get(Source.SERVER)).getDocuments()) {
+    Set<String> bookIds = new HashSet<>();
+    for (DocumentSnapshot document : readAll(database.collection("books")
+        .whereEqualTo("archived", false))) {
       Library.Book book = new Library.Book(document.getId(), text(document, "title"),
           text(document, "author"), text(document, "category"), text(document, "isbn"),
           text(document, "shelf"), text(document, "description"), (int) number(document, "copies"),
           0xFF20695C);
+      book.coverUrl = text(document, "coverUrl");
+      book.publisher = text(document, "publisher");
+      book.publishedDate = text(document, "publishedDate");
+      book.language = text(document, "language");
+      book.pageCount = (int) Math.max(0, Math.min(100000, number(document, "pageCount")));
       book.serverAvailable = (int) number(document, "available");
       library.books.add(book);
+      bookIds.add(book.id);
     }
     Query query = database.collection("loans");
     if (!staff) query = query.whereEqualTo("readerId", user.getUid());
-    for (DocumentSnapshot document : Tasks.await(query.limit(100).get(Source.SERVER)).getDocuments()) {
+    for (DocumentSnapshot document : readAll(query)) {
       Library.Loan loan = new Library.Loan();
       loan.id = document.getId();
       loan.bookId = text(document, "bookId");
@@ -64,9 +90,7 @@ public final class FirebaseLibrarySource implements LibraryDataSource {
       loan.returnDay = number(document, "returnDay");
       loan.finePerDay = number(document, "finePerDay");
       loan.renewals = (int) number(document, "renewals");
-      boolean found = false;
-      for (Library.Book book : library.books) if (book.id.equals(loan.bookId)) { found = true; break; }
-      if (!found && !loan.bookId.isEmpty()) {
+      if (!loan.bookId.isEmpty() && bookIds.add(loan.bookId)) {
         Library.Book placeholder = new Library.Book(loan.bookId, text(document, "title"), "", "", "", "", "", 0, 0xFF20695C);
         placeholder.archived = true;
         library.books.add(placeholder);
@@ -76,12 +100,14 @@ public final class FirebaseLibrarySource implements LibraryDataSource {
     return library;
   }
 
+  @Override
   public void command(Map<String, Object> data) throws Exception {
-    Tasks.await(commands.command(data));
+    try {
+      Tasks.await(commands.command(data));
+    } catch (java.util.concurrent.ExecutionException error) {
+      if (error.getCause() instanceof Exception) throw (Exception) error.getCause();
+      throw error;
+    }
   }
 
-  @Override
-  public Library change(long today, LibraryStore.Change change) {
-    throw new UnsupportedOperationException("Thao tác này cần gửi đến máy chủ.");
-  }
 }

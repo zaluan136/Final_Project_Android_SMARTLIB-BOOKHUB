@@ -37,11 +37,6 @@
                 android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:paddingTop="6dp" android:paddingBottom="8dp" android:lineSpacingExtra="3dp"
                 android:textColor="@color/muted" android:textSize="15sp" />
-            <com.google.android.material.button.MaterialButton android:id="@+id/profile_edit_rules"
-                style="?attr/materialButtonTonalStyle"
-                android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:minHeight="48dp" android:layout_marginTop="8dp" android:layout_marginBottom="4dp"
-                android:text="@string/edit_rules" android:visibility="gone" app:cornerRadius="20dp" />
         </LinearLayout>
 
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"

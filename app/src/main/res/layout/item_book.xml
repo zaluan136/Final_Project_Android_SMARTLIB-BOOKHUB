@@ -4,7 +4,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="8dp"
+    android:layout_marginBottom="10dp"
     android:clickable="true"
     android:focusable="true"
     android:foreground="?attr/selectableItemBackground">
@@ -12,7 +12,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:duplicateParentState="true"
-        app:cardBackgroundColor="@color/surface_container_low"
+        app:cardBackgroundColor="@color/surface_container_lowest"
         app:strokeColor="@color/outline_variant"
         app:strokeWidth="0dp"
         app:cardElevation="0dp">
@@ -21,14 +21,15 @@
             android:layout_height="wrap_content"
             android:baselineAligned="false"
             android:gravity="center_vertical"
-            android:minHeight="124dp"
+            android:minHeight="140dp"
             android:orientation="horizontal"
-            android:padding="14dp">
+            android:padding="16dp">
 
             <!-- Book Cover -->
             <FrameLayout
-                android:layout_width="76dp"
-                android:layout_height="108dp">
+                android:layout_width="78dp"
+                android:layout_height="110dp"
+                android:background="@drawable/detail_cover_background">
                 <TextView
                     android:id="@+id/book_cover"
                     android:layout_width="match_parent"
@@ -44,6 +45,13 @@
                     android:textColor="?attr/colorOnPrimaryContainer"
                     android:textSize="12sp"
                     android:textStyle="bold" />
+                <ImageView
+                    android:id="@+id/book_cover_image"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:contentDescription="@string/cover"
+                    android:scaleType="centerCrop"
+                    android:visibility="gone" />
             </FrameLayout>
 
             <!-- Book Details -->
@@ -60,7 +68,6 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:textStyle="bold"
-                    android:letterSpacing="0.05"
                     android:textColor="?attr/colorSecondary" />
 
                 <TextView
@@ -68,9 +75,9 @@
                     style="?attr/textAppearanceTitleMedium"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="3dp"
+                    android:layout_marginTop="6dp"
                     android:textStyle="bold"
-                    android:textSize="16sp"
+                    android:textSize="17sp"
                     android:maxLines="2"
                     android:ellipsize="end"
                     android:textColor="?attr/colorOnSurface" />
@@ -88,10 +95,13 @@
                 <TextView
                     android:id="@+id/book_stock"
                     style="?attr/textAppearanceLabelMedium"
-                    android:layout_width="match_parent"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:textColor="?attr/colorPrimary" />
+                    android:layout_marginTop="10dp"
+                    android:background="@drawable/detail_status_background"
+                    android:paddingHorizontal="10dp"
+                    android:paddingVertical="5dp"
+                    android:textColor="?attr/colorOnSecondaryContainer" />
             </LinearLayout>
         </LinearLayout>
     </com.google.android.material.listitem.ListItemCardView>

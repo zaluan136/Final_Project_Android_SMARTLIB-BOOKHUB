@@ -33,17 +33,13 @@ public final class ProfileFragment extends Fragment {
   @Override
   public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
     super.onViewCreated(view, savedInstanceState);
-    View editRules = view.findViewById(R.id.profile_edit_rules);
     toggleSection(view, R.id.profile_map_toggle, R.id.profile_map_details);
     toggleSection(view, R.id.profile_about_toggle, R.id.profile_about_details);
     view.findViewById(R.id.profile_firebase).setOnClickListener(v -> {
       com.google.firebase.auth.FirebaseAuth.getInstance().signOut();
-      requireActivity().recreate();
-    });
-    editRules.setOnClickListener(v -> {
-      if (!((MainActivity) requireActivity()).libraryViewModel().getState().getValue().loading) {
-        ((MainActivity) requireActivity()).editRules();
-      }
+      android.app.Activity activity = requireActivity();
+      activity.startActivity(new android.content.Intent(activity, MainActivity.class));
+      activity.finish();
     });
     LibraryViewModel viewModel = ((MainActivity) requireActivity()).libraryViewModel();
     viewModel.getState().observe(getViewLifecycleOwner(), state -> {
@@ -52,8 +48,6 @@ public final class ProfileFragment extends Fragment {
       ((TextView) view.findViewById(R.id.profile_rules)).setText(getString(
           R.string.borrowing_rules_details, library.maxLoans, library.loanDays,
           library.maxRenewals, library.renewalDays, LibraryFormat.money(library.dailyFine)));
-      editRules.setVisibility(View.GONE);
-      editRules.setEnabled(!state.loading);
       view.findViewById(R.id.profile_firebase).setEnabled(!state.loading);
     });
   }

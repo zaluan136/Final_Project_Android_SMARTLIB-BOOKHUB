@@ -12,7 +12,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
-        android:layout_marginBottom="18dp"
+        android:layout_marginBottom="24dp"
         app:cardBackgroundColor="?attr/colorPrimaryContainer"
         app:cardCornerRadius="28dp"
         app:cardElevation="0dp">
@@ -22,7 +22,8 @@
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:padding="22dp">
+            android:minHeight="170dp"
+            android:padding="24dp">
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -56,9 +57,11 @@
             </LinearLayout>
 
             <ImageView
-                android:layout_width="48dp"
-                android:layout_height="48dp"
+                android:layout_width="64dp"
+                android:layout_height="64dp"
                 android:layout_marginStart="16dp"
+                android:padding="14dp"
+                android:background="@drawable/detail_status_background"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_book"
                 app:tint="?attr/colorOnPrimaryContainer" />
@@ -73,7 +76,7 @@
 
     <TextView
         android:id="@+id/explore_count"
-        style="?attr/textAppearanceTitleLarge"
+        style="?attr/textAppearanceTitleMedium"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:paddingBottom="12dp"

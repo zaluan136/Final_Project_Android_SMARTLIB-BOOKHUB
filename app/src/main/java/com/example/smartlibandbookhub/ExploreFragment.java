@@ -71,7 +71,7 @@ public final class ExploreFragment extends Fragment {
       header.findViewById(R.id.explore_empty).setVisibility(books.isEmpty() ? View.VISIBLE : View.GONE);
       if (newAdapter) {
         BookDialogs dialogs = new BookDialogs(requireContext(), state.library, state.role,
-            viewModel, activity::editBook, activity::confirm);
+            viewModel, activity::confirm);
         adapter = new LibraryListAdapter(requireContext(), header, state.library,
             new LibraryListAdapter.Listener() {
               @Override public void onBookClick(Library.Book book) { dialogs.showDetails(book); }

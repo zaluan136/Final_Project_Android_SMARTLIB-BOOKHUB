@@ -8,7 +8,6 @@ import com.example.smartlibandbookhub.domain.Library;
 import com.example.smartlibandbookhub.domain.Library.Book;
 import com.example.smartlibandbookhub.domain.Library.Loan;
 import java.util.List;
-import java.util.Locale;
 
 final class LibraryListAdapter extends androidx.recyclerview.widget.RecyclerView.Adapter<LibraryListAdapter.Holder> {
     interface Listener {
@@ -83,19 +82,22 @@ final class LibraryListAdapter extends androidx.recyclerview.widget.RecyclerView
         TextView coverView = row.findViewById(R.id.book_cover);
         coverView.setText(b.title);
         coverView.setBackgroundResource(R.drawable.detail_cover_background);
+        BookCoverLoader.load(row.findViewById(R.id.book_cover_image), b.coverUrl);
         ((TextView) row.findViewById(R.id.book_title)).setText(b.title);
-        ((TextView) row.findViewById(R.id.book_category))
-            .setText(b.category.toUpperCase(Locale.ROOT) + "\nVỊ TRÍ: "
-                + LibraryFormat.displayText(b.shelf).toUpperCase(Locale.ROOT));
+        ((TextView) row.findViewById(R.id.book_category)).setText(
+            context.getString(R.string.book_category_shelf,
+                LibraryFormat.displayText(b.category), LibraryFormat.displayText(b.shelf)));
         ((TextView) row.findViewById(R.id.book_author)).setText(LibraryFormat.displayText(b.author));
         int available = library.available(b.id);
         TextView stockView = row.findViewById(R.id.book_stock);
         if (available > 0) {
           stockView.setText("Còn " + available + " / " + b.copies + " bản");
-          stockView.setTextColor(context.getColor(R.color.forest));
+          stockView.setTextColor(com.google.android.material.color.MaterialColors.getColor(
+              stockView, com.google.android.material.R.attr.colorOnSecondaryContainer));
         } else {
-          stockView.setText("Hết sách, có thể đăng ký chờ");
-          stockView.setTextColor(context.getColor(R.color.muted));
+          stockView.setText("Hiện đã hết sách");
+          stockView.setTextColor(com.google.android.material.color.MaterialColors.getColor(
+              stockView, com.google.android.material.R.attr.colorOnSecondaryContainer));
         }
         row.setOnClickListener(v -> listener.onBookClick(b));
       } else {

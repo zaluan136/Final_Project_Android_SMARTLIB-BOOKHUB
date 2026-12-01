@@ -31,6 +31,8 @@ public final class Library {
 
   public static final class Book {
     public String id, title, author, category, isbn, shelf, description;
+    public String coverUrl = "", publisher = "", publishedDate = "", language = "";
+    public int pageCount;
     public int copies, color;
     public int serverAvailable = -1;
     public boolean archived;

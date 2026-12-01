@@ -35,7 +35,7 @@ public final class MainActivity extends AppCompatActivity {
   private LibraryFormDialogs formDialogs;
   private Library library;
   private Role role = Role.READER;
-  private MaterialButton roleButton;
+  private TextView roleButton;
   private NavigationBarView navigation;
   private View searchBarContainer;
   private EditText searchInput;
@@ -56,9 +56,9 @@ public final class MainActivity extends AppCompatActivity {
 
   @Override
   protected void onCreate(Bundle saved) {
-    super.onCreate(saved);
-    EdgeToEdge.enable(this);
     com.google.firebase.auth.FirebaseUser current = com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();
+    super.onCreate(current != null && current.isEmailVerified() ? saved : null);
+    EdgeToEdge.enable(this);
     if (current == null || !current.isEmailVerified()) {
       showAuthentication();
       return;
@@ -133,7 +133,6 @@ public final class MainActivity extends AppCompatActivity {
       });
     }
     roleButton.setText(ROLES[role.ordinal()]);
-    roleButton.setEnabled(false);
     navigation.setSelectedItemId(tab);
     navigation.setOnItemSelectedListener(
         item -> {
@@ -145,7 +144,6 @@ public final class MainActivity extends AppCompatActivity {
         });
     viewModel.getState().observe(this, state -> {
       busy = state.loading;
-      roleButton.setEnabled(false);
       findViewById(R.id.loading).setVisibility(busy ? View.VISIBLE : View.GONE);
       formDialogs.setBusy(busy);
       if (library != state.library) {
@@ -160,7 +158,9 @@ public final class MainActivity extends AppCompatActivity {
         viewModel.consumeResult();
         if (result.form) formDialogs.dismiss();
         if (result.message != null) notice(result.message);
-      } else if (!result.form && result.error instanceof IllegalArgumentException) {
+      } else if (!result.form && (result.error instanceof IllegalArgumentException
+          || result.error instanceof com.example.smartlibandbookhub.data.OnlineCommandException
+              && ((com.example.smartlibandbookhub.data.OnlineCommandException) result.error).preconditionFailed)) {
         viewModel.consumeResult();
         notice(result.error.getMessage());
       } else {
@@ -168,12 +168,14 @@ public final class MainActivity extends AppCompatActivity {
         if (result.form) {
           builder.setTitle("Chưa thể lưu")
               .setMessage(result.error instanceof IllegalArgumentException
+                  || result.error instanceof com.example.smartlibandbookhub.data.OnlineCommandException
+                      && ((com.example.smartlibandbookhub.data.OnlineCommandException) result.error).preconditionFailed
                   ? result.error.getMessage()
-                  : "Không thể lưu dữ liệu. Kiểm tra dung lượng thiết bị và thử lại.")
+                  : "Không thể xác nhận thao tác. Kiểm tra kết nối và trạng thái dữ liệu trước khi thử lại.")
               .setPositiveButton("Đã hiểu", (d, w) -> viewModel.consumeResult());
         } else {
           builder.setTitle("Không thể đọc hoặc lưu dữ liệu")
-              .setMessage("Thao tác chưa được xác nhận. Dữ liệu hiện có được giữ lại; hãy kiểm tra dung lượng thiết bị rồi thử lại. Không xóa dữ liệu ứng dụng nếu cần khôi phục.")
+              .setMessage("Không thể cập nhật dữ liệu. Kiểm tra kết nối, tải lại và kiểm tra trạng thái trước khi thử thao tác lần nữa.")
               .setPositiveButton("Thử lại", (d, w) -> {
                 viewModel.consumeResult();
                 load();
@@ -190,6 +192,11 @@ public final class MainActivity extends AppCompatActivity {
 
   private void showAuthentication() {
     setContentView(R.layout.activity_firebase);
+    ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.firebase_root), (view, insets) -> {
+      Insets safe = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.ime());
+      view.setPadding(safe.left, safe.top, safe.right, safe.bottom);
+      return WindowInsetsCompat.CONSUMED;
+    });
     android.widget.LinearLayout content = findViewById(R.id.firebase_content);
     findViewById(R.id.firebase_back).setVisibility(View.GONE);
     com.google.firebase.auth.FirebaseAuth auth = com.google.firebase.auth.FirebaseAuth.getInstance();
@@ -376,16 +383,8 @@ public final class MainActivity extends AppCompatActivity {
         : getString(R.string.sort_selected, sortBy.label));
   }
 
-  void editBook(Book book) {
-    if (!busy) formDialogs.editBook(book);
-  }
-
   void addBook() {
     if (!busy) formDialogs.editBook(null);
-  }
-
-  void editRules() {
-    formDialogs.editRules();
   }
 
   LibraryViewModel libraryViewModel() {

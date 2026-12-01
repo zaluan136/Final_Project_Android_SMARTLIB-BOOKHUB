@@ -7,23 +7,20 @@ import com.example.smartlibandbookhub.domain.Library.Book;
 import com.example.smartlibandbookhub.domain.Library.Role;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import java.util.Calendar;
-import java.util.function.Consumer;
 
 final class BookDialogs {
   private final Context context;
   private final Library library;
   private final Role role;
   private final LibraryViewModel viewModel;
-  private final Consumer<Book> editBook;
   private final LoanRowBinder.Confirmation confirmation;
 
   BookDialogs(Context context, Library library, Role role, LibraryViewModel viewModel,
-      Consumer<Book> editBook, LoanRowBinder.Confirmation confirmation) {
+      LoanRowBinder.Confirmation confirmation) {
     this.context = context;
     this.library = library;
     this.role = role;
     this.viewModel = viewModel;
-    this.editBook = editBook;
     this.confirmation = confirmation;
   }
 
@@ -31,28 +28,43 @@ final class BookDialogs {
     android.view.View details = android.view.LayoutInflater.from(context)
         .inflate(R.layout.dialog_book_details, null);
     ((android.widget.TextView) details.findViewById(R.id.detail_cover)).setText(b.title);
+    BookCoverLoader.load(details.findViewById(R.id.detail_cover_image), b.coverUrl);
     ((android.widget.TextView) details.findViewById(R.id.detail_title)).setText(b.title);
     ((android.widget.TextView) details.findViewById(R.id.detail_author)).setText(LibraryFormat.displayText(b.author));
     ((android.widget.TextView) details.findViewById(R.id.detail_category)).setText(b.category);
     ((android.widget.TextView) details.findViewById(R.id.detail_description)).setText(
         b.description.trim().isEmpty() ? context.getString(R.string.book_description_empty) : b.description);
+    details.findViewById(R.id.detail_publishing_section).setVisibility(android.view.View.VISIBLE);
+    ((android.widget.TextView) details.findViewById(R.id.detail_publishing)).setText(
+        context.getString(R.string.book_publishing_info,
+            LibraryFormat.displayText(b.publisher), LibraryFormat.displayText(b.publishedDate),
+            LibraryFormat.displayText(b.language), b.pageCount > 0
+                ? String.valueOf(b.pageCount) : context.getString(R.string.metadata_missing)));
     int available = library.available(b.id);
     ((android.widget.TextView) details.findViewById(R.id.detail_availability)).setText(
         available > 0 ? context.getString(R.string.book_availability, available, b.copies)
             : context.getString(R.string.book_unavailable));
     ((android.widget.TextView) details.findViewById(R.id.detail_info)).setText(
-        context.getString(R.string.book_detail_info, LibraryFormat.displayText(b.shelf), b.isbn, library.loanDays,
+        context.getString(R.string.book_detail_info, LibraryFormat.displayText(b.shelf), LibraryFormat.displayText(b.isbn), library.loanDays,
             LibraryFormat.money(library.dailyFine)));
     MaterialAlertDialogBuilder dialog =
         new MaterialAlertDialogBuilder(context)
             .setView(details)
             .setNegativeButton("Đóng", null);
-    if (role == Role.READER && available > 0)
-      dialog.setPositiveButton("Đặt lịch nhận", (d, w) -> pickup(b));
+    dialog.setPositiveButton(R.string.reserve_book, (d, w) -> pickup(b));
     androidx.appcompat.app.AlertDialog shown = dialog.create();
     shown.setOnShowListener(ignored -> {
       android.widget.Button action = shown.getButton(android.content.DialogInterface.BUTTON_POSITIVE);
-      if (action instanceof com.google.android.material.button.MaterialButton) {
+      action.setEnabled(role == Role.READER && available > 0);
+      android.widget.TextView reason = details.findViewById(R.id.detail_reservation_reason);
+      if (role != Role.READER) {
+        reason.setText(R.string.reserve_reader_only);
+        reason.setVisibility(android.view.View.VISIBLE);
+      } else if (available <= 0) {
+        reason.setText(R.string.reserve_out_of_stock);
+        reason.setVisibility(android.view.View.VISIBLE);
+      }
+      if (action.isEnabled() && action instanceof com.google.android.material.button.MaterialButton) {
         com.google.android.material.button.MaterialButton primary =
             (com.google.android.material.button.MaterialButton) action;
         primary.setBackgroundTintList(android.content.res.ColorStateList.valueOf(

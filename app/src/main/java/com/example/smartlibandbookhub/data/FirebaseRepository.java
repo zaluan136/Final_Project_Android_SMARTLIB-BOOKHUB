@@ -6,6 +6,8 @@ import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.Query;
 import com.google.firebase.firestore.DocumentSnapshot;
+
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import com.google.firebase.firestore.Source;
@@ -118,7 +120,7 @@ public final class FirebaseRepository implements FirebaseDataSource {
               String message = "Không thể xử lý yêu cầu.";
               try (java.io.InputStream in = connection.getErrorStream()) {
                 if (in != null) {
-                  java.util.Scanner scanner = new java.util.Scanner(in, "UTF-8").useDelimiter("\\A");
+                  java.util.Scanner scanner = new java.util.Scanner(in, StandardCharsets.UTF_8).useDelimiter("\\A");
                   if (scanner.hasNext()) message = new org.json.JSONObject(scanner.next()).optString("error", message);
                 }
               }

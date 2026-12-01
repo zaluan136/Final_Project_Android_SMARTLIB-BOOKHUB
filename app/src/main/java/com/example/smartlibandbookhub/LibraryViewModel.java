@@ -9,7 +9,6 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.SavedStateHandle;
 import com.example.smartlibandbookhub.data.LibraryDataSource;
-import com.example.smartlibandbookhub.data.FirebaseLibrarySource;
 import com.example.smartlibandbookhub.domain.Library;
 import java.util.HashMap;
 import java.util.Map;
@@ -27,10 +26,6 @@ public final class LibraryViewModel extends AndroidViewModel {
 
     final String label;
     SortBy(String label) { this.label = label; }
-  }
-
-  private interface Operation {
-    void apply(Library library, Library.Role role, long today);
   }
 
   public static final class UiState {
@@ -133,101 +128,56 @@ public final class LibraryViewModel extends AndroidViewModel {
   public void consumeResult() { result.setValue(null); }
 
   public void load(long today) {
-    execute(null, Library.Role.READER, today, null, false);
-  }
-
-  public void archive(Library.Role role, String bookId, long today) {
-    if (repository instanceof FirebaseLibrarySource) {
-      online("archiveBook", map("id", bookId), today, "Đã gửi yêu cầu lưu trữ sách.", false);
-      return;
-    }
-    execute((library, r, day) -> library.archive(r, bookId), role, today, "Đã ẩn sách.", false);
-  }
-
-  public void reserve(Library.Role role, String bookId, long pickupDay, long today) {
-    if (repository instanceof FirebaseLibrarySource) {
-      online("reserve", map("bookId", bookId, "pickupDay", pickupDay), today,
-          "Đã ghi nhận yêu cầu. Xem trạng thái tại Phiếu mượn.", false);
-      return;
-    }
-    execute((library, r, day) -> library.reserve(r, Library.READER_ID, bookId, pickupDay, day),
-        role, today, "Đã ghi nhận yêu cầu. Xem trạng thái tại Phiếu mượn.", false);
-  }
-
-  public void checkout(Library.Role role, String loanId, long today) {
-    if (repository instanceof FirebaseLibrarySource) {
-      online("checkout", map("loanId", loanId), today, "Đã bàn giao sách.", false);
-      return;
-    }
-    execute((library, r, day) -> library.checkout(r, loanId, day), role, today, "Đã bàn giao sách.", false);
-  }
-
-  public void returnBook(Library.Role role, String loanId, long today) {
-    if (repository instanceof FirebaseLibrarySource) {
-      online("return", map("loanId", loanId), today, "Đã nhận trả sách.", false);
-      return;
-    }
-    execute((library, r, day) -> library.returnBook(r, loanId, day), role, today, "Đã nhận trả sách.", false);
-  }
-
-  public void renew(Library.Role role, String loanId, long today) {
-    if (repository instanceof FirebaseLibrarySource) {
-      online("renew", map("loanId", loanId), today, "Đã gia hạn phiếu.", false);
-      return;
-    }
-    execute((library, r, day) -> library.renew(r, Library.READER_ID, loanId, day),
-        role, today, "Đã gia hạn phiếu.", false);
-  }
-
-  public void cancel(Library.Role role, String loanId, long today) {
-    if (repository instanceof FirebaseLibrarySource) {
-      online("cancel", map("loanId", loanId), today, "Đã hủy yêu cầu.", false);
-      return;
-    }
-    execute((library, r, day) -> library.cancel(r, Library.READER_ID, loanId, day),
-        role, today, "Đã hủy yêu cầu.", false);
-  }
-
-  public void saveBook(Library.Role role, Library.Book book, long today) {
-    if (repository instanceof FirebaseLibrarySource) {
-      online("addBook", map("title", book.title, "author", book.author, "copies", book.copies,
-          "isbn", book.isbn, "category", book.category, "shelf", book.shelf,
-          "description", book.description), today, "Đã thêm đầu sách.", true);
-      return;
-    }
-    execute((library, r, day) -> library.saveBook(r, book, day), role, today, "Đã lưu đầu sách.", true);
-  }
-
-  public void saveRules(Library.Role role, int max, int days, int renewal, int count, long fine, long today) {
-    execute((library, r, day) -> library.rules(r, max, days, renewal, count, fine),
-        role, today, "Đã cập nhật quy định.", true);
-  }
-
-  private void execute(Operation operation, Library.Role role, long today, String message, boolean form) {
     if (busy) return;
     busy = true;
     error = null;
     publish();
     executor.execute(() -> {
-      Library next = null;
+      Library updated = null;
       Exception failure = null;
       try {
-        next = operation == null
-            ? repository.read(today)
-            : repository.change(today, state -> operation.apply(state, role, today));
+        updated = repository.read(today);
       } catch (Exception e) {
         failure = e;
       }
-      Library updated = next;
-      Exception error = failure;
+      Library next = updated;
+      Exception nextError = failure;
       main.post(() -> {
         busy = false;
-        if (updated != null) library = updated;
-        this.error = error;
+        if (next != null) library = next;
+        error = nextError;
         publish();
-        if (error != null || message != null) result.setValue(new Result(message, error, form));
+        if (nextError != null) result.setValue(new Result(null, nextError, false));
       });
     });
+  }
+
+  public void reserve(Library.Role role, String bookId, long pickupDay, long today) {
+    online("reserve", map("bookId", bookId, "pickupDay", pickupDay), today,
+        "Đã ghi nhận yêu cầu. Xem trạng thái tại Phiếu mượn.", false);
+  }
+
+  public void checkout(Library.Role role, String loanId, long today) {
+    online("checkout", map("loanId", loanId), today, "Đã bàn giao sách.", false);
+  }
+
+  public void returnBook(Library.Role role, String loanId, long today) {
+    online("return", map("loanId", loanId), today, "Đã nhận trả sách.", false);
+  }
+
+  public void renew(Library.Role role, String loanId, long today) {
+    online("renew", map("loanId", loanId), today, "Đã gia hạn phiếu.", false);
+  }
+
+  public void cancel(Library.Role role, String loanId, long today) {
+    online("cancel", map("loanId", loanId), today, "Đã hủy yêu cầu.", false);
+  }
+
+  public void saveBook(Library.Role role, Library.Book book, long today) {
+    online("addBook", map("title", book.title, "author", book.author, "copies", book.copies,
+        "isbn", book.isbn, "category", book.category, "shelf", book.shelf,
+        "description", book.description, "coverUrl", book.coverUrl, "pageCount", book.pageCount),
+        today, "Đã thêm đầu sách.", true);
   }
 
   private Map<String, Object> map(Object... pairs) {
@@ -247,8 +197,12 @@ public final class LibraryViewModel extends AndroidViewModel {
       try {
         values.put("command", command);
         values.put("requestId", UUID.randomUUID().toString());
-        ((FirebaseLibrarySource) repository).command(values);
-        updated = repository.read(today);
+        repository.command(values);
+        try {
+          updated = repository.read(today);
+        } catch (Exception refreshError) {
+          android.util.Log.w("LibraryViewModel", "Không thể tải lại sau khi gửi yêu cầu", refreshError);
+        }
       } catch (Exception exception) {
         failure = exception;
       }
@@ -259,7 +213,9 @@ public final class LibraryViewModel extends AndroidViewModel {
         if (next != null) library = next;
         error = nextError;
         publish();
-        result.setValue(new Result(nextError == null ? message : null, nextError, form));
+        result.setValue(new Result(nextError == null
+            ? (next == null ? message + " Không tải lại được dữ liệu; hãy làm mới để xem trạng thái." : message)
+            : null, nextError, form));
       });
     });
   }

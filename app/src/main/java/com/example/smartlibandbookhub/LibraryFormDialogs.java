@@ -3,13 +3,11 @@ package com.example.smartlibandbookhub;
 import static com.example.smartlibandbookhub.LibraryFormat.today;
 
 import android.content.Context;
-import android.graphics.Typeface;
 import android.os.Bundle;
 import android.text.InputType;
 import android.view.View;
 import android.widget.EditText;
 import android.widget.LinearLayout;
-import android.widget.TextView;
 import androidx.appcompat.app.AlertDialog;
 import com.example.smartlibandbookhub.domain.Library;
 import com.example.smartlibandbookhub.domain.Library.Book;
@@ -66,21 +64,10 @@ final class LibraryFormDialogs {
                 "Số bản (từ 1 đến 999)",
                 existing == null ? "1" : String.valueOf(existing.copies),
                 true),
-        description = field(form, "Mô tả", existing == null ? "" : existing.description, false);
-    if (existing == null) {
-      com.google.android.material.button.MaterialButton choose =
-          new com.google.android.material.button.MaterialButton(context, null,
-              com.google.android.material.R.attr.materialButtonTonalStyle);
-      choose.setText("Chọn sách từ danh mục mẫu");
-      choose.setOnClickListener(v -> BookPicker.show(context, BookPicker.demoSource(), book -> {
-        title.setText(book.title);
-        author.setText(book.author);
-        categoryInput.setText(book.category);
-        isbn.setText(book.isbn);
-        description.setText(book.description);
-      }));
-      form.addView(choose, 0, new LinearLayout.LayoutParams(-1, -2));
-    }
+        description = field(form, "Mô tả", existing == null ? "" : existing.description, false),
+        coverUrl = field(form, "Đường dẫn ảnh bìa HTTPS", existing == null ? "" : existing.coverUrl, false),
+        pageCount = field(form, "Số trang", existing == null || existing.pageCount == 0
+            ? "" : String.valueOf(existing.pageCount), true);
     androidx.appcompat.app.AlertDialog d =
         new MaterialAlertDialogBuilder(context)
             .setTitle(existing == null ? "Thêm đầu sách" : "Sửa đầu sách")
@@ -105,6 +92,21 @@ final class LibraryFormDialogs {
                                 value(description),
                                 Integer.parseInt(value(copies)),
                                 existing == null ? 0xFF20695C : existing.color);
+                        b.coverUrl = value(coverUrl);
+                        if (!b.coverUrl.isEmpty() && !b.coverUrl.startsWith("https://")) {
+                          coverUrl.setError("Đường dẫn ảnh phải bắt đầu bằng https://.");
+                          return;
+                        }
+                        try {
+                          b.pageCount = value(pageCount).isEmpty() ? 0 : Integer.parseInt(value(pageCount));
+                        } catch (NumberFormatException e) {
+                          pageCount.setError("Nhập số trang hợp lệ.");
+                          return;
+                        }
+                        if (b.pageCount < 0 || b.pageCount > 100000) {
+                          pageCount.setError("Số trang phải từ 0 đến 100.000.");
+                          return;
+                        }
                         activeForm = d;
                         viewModel.saveBook(viewModel.getState().getValue().role, b, today());
                       } catch (NumberFormatException e) {
@@ -113,50 +115,7 @@ final class LibraryFormDialogs {
                     }));
     d.show();
     trackForm(d, "book", existing == null ? null : existing.id,
-        new EditText[] {title, author, categoryInput, isbn, shelf, copies, description});
-  }
-
-  void editRules() {
-    Library library = viewModel.getState().getValue().library;
-    if (library == null) return;
-    LinearLayout form = form();
-    EditText max = field(form, "Số phiếu tối đa (từ 1 đến 20)", "" + library.maxLoans, true),
-        days = field(form, "Thời hạn mượn (từ 1 đến 90 ngày)", "" + library.loanDays, true),
-        renewal = field(form, "Số ngày gia hạn (từ 1 đến 30)", "" + library.renewalDays, true),
-        count = field(form, "Số lần gia hạn (từ 0 đến 5)", "" + library.maxRenewals, true),
-        fine = field(form, "Phí quá hạn mỗi ngày (từ 0 đến 100.000 đồng)", "" + library.dailyFine, true);
-    form.addView(
-        text(
-            "Thời hạn và đơn giá đã chốt của phiếu đang mượn được giữ nguyên. Giới hạn gia hạn mới"
-                + " áp dụng cho yêu cầu tiếp theo.",
-            12,
-            false));
-    androidx.appcompat.app.AlertDialog d =
-        new MaterialAlertDialogBuilder(context)
-            .setTitle("Quy định thư viện")
-            .setView(scrollForm(form))
-            .setNegativeButton("Hủy", null)
-            .setPositiveButton("Lưu", null)
-            .create();
-    d.setOnShowListener(
-        v ->
-            d.getButton(-1)
-                .setOnClickListener(
-                    w -> {
-                      try {
-                        int a = integerValue(max),
-                            b = integerValue(days),
-                            c = integerValue(renewal),
-                            e = integerValue(count);
-                        long f = longValue(fine);
-                        activeForm = d;
-                        viewModel.saveRules(viewModel.getState().getValue().role, a, b, c, e, f, today());
-                      } catch (NumberFormatException ignored) {
-                        // The invalid field already shows its error.
-                      }
-                    }));
-    d.show();
-    trackForm(d, "rules", null, new EditText[] {max, days, renewal, count, fine});
+        new EditText[] {title, author, categoryInput, isbn, shelf, copies, description, coverUrl, pageCount});
   }
 
   private void trackForm(androidx.appcompat.app.AlertDialog dialog, String type,
@@ -179,9 +138,7 @@ final class LibraryFormDialogs {
     if (pendingForm == null || library == null) return;
     Bundle form = pendingForm;
     pendingForm = null;
-    if ("rules".equals(form.getString("type"))) {
-      editRules();
-    } else if ("book".equals(form.getString("type"))) {
+    if ("book".equals(form.getString("type"))) {
       String id = form.getString("book_id");
       Book book = null;
       if (id != null) {
@@ -207,18 +164,6 @@ final class LibraryFormDialogs {
     v.setOrientation(LinearLayout.VERTICAL);
     v.setLayoutParams(new LinearLayout.LayoutParams(-1, -2));
     return v;
-  }
-
-
-  private TextView text(String value, int size, boolean bold) {
-    TextView t = new TextView(context);
-    t.setText(value);
-    t.setTextSize(size);
-    t.setTextColor(context.getColor(bold ? R.color.ink : R.color.muted));
-    t.setPadding(0, dp(6), 0, dp(8));
-    t.setLineSpacing(dp(3), 1);
-    if (bold) t.setTypeface(null, Typeface.BOLD);
-    return t;
   }
 
 
@@ -254,24 +199,6 @@ final class LibraryFormDialogs {
     wrap.addView(input);
     parent.addView(wrap);
     return input;
-  }
-
-  private int integerValue(EditText field) {
-    try {
-      return Integer.parseInt(value(field));
-    } catch (NumberFormatException e) {
-      field.setError("Nhập số nguyên hợp lệ.");
-      throw e;
-    }
-  }
-
-  private long longValue(EditText field) {
-    try {
-      return Long.parseLong(value(field));
-    } catch (NumberFormatException e) {
-      field.setError("Nhập số nguyên hợp lệ.");
-      throw e;
-    }
   }
 
   private String value(EditText e) {

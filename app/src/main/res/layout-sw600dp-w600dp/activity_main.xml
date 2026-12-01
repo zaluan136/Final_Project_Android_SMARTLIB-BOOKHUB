@@ -25,7 +25,8 @@
             <LinearLayout
                 android:id="@+id/search_bar_container"
                 android:layout_width="0dp"
-                android:layout_height="52dp"
+                android:layout_height="wrap_content"
+                android:minHeight="56dp"
                 android:layout_weight="1"
                 android:background="@drawable/search_bar_background"
                 android:gravity="center_vertical"
@@ -41,6 +42,8 @@
 
                 <EditText
                     android:id="@+id/search_input"
+                android:minHeight="48dp"
+                android:paddingVertical="12dp"
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
                     android:layout_weight="1"
@@ -77,11 +80,14 @@
                 android:textColor="?attr/colorOnSurface"
                 android:visibility="gone" />
 
-            <com.google.android.material.button.MaterialButton
+            <TextView
                 android:id="@+id/role_button"
-                style="?attr/materialButtonTonalStyle"
+                android:gravity="center"
+                android:paddingHorizontal="8dp"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                style="?attr/textAppearanceLabelLarge"
                 android:layout_width="wrap_content"
-                android:layout_height="48dp"
+                android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
                 android:text="@string/reader_role"
                 android:textSize="12sp" />
