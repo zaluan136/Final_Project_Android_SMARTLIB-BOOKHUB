@@ -2,6 +2,7 @@
   "name": "smartlib-bookhub-workspace",
   "private": true,
   "scripts": {
+    "start": "node start.js",
     "setup": "npm --prefix firebase/functions ci && npm --prefix web-admin/SmartLib ci",
     "backend": "npm --prefix firebase/functions run local",
     "web": "npm --prefix web-admin/SmartLib run dev -- --host 127.0.0.1 --strictPort",

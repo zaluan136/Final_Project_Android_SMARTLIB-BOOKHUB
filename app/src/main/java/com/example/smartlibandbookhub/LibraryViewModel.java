@@ -189,6 +189,10 @@ public final class LibraryViewModel extends AndroidViewModel {
     });
   }
 
+  public void approve(Library.Role role, String loanId, long today) {
+    online("approve", map("loanId", loanId), today, "Đã duyệt phiếu.", false);
+  }
+
   public void checkout(Library.Role role, String loanId, long today) {
     online("checkout", map("loanId", loanId), today, "Đã bàn giao sách.", false);
   }

@@ -1,20 +1,19 @@
 package com.example.smartlibandbookhub.data;
 
+import com.example.smartlibandbookhub.BuildConfig;
 import com.google.android.gms.tasks.Task;
+import com.google.android.gms.tasks.Tasks;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.Query;
-import com.google.firebase.firestore.DocumentSnapshot;
-
-import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.List;
 import com.google.firebase.firestore.Source;
 import com.google.firebase.functions.FirebaseFunctions;
 import com.google.firebase.functions.FirebaseFunctionsException;
-import com.google.android.gms.tasks.Tasks;
-import com.example.smartlibandbookhub.BuildConfig;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 public final class FirebaseRepository implements FirebaseDataSource {
@@ -146,7 +145,7 @@ public final class FirebaseRepository implements FirebaseDataSource {
               String message = "Không thể xử lý yêu cầu.";
               try (java.io.InputStream in = connection.getErrorStream()) {
                 if (in != null) {
-                  java.util.Scanner scanner = new java.util.Scanner(in, StandardCharsets.UTF_8)
+                  java.util.Scanner scanner = new java.util.Scanner(in, StandardCharsets.UTF_8.name())
                       .useDelimiter("\\A");
                   if (scanner.hasNext())
                     message = new org.json.JSONObject(scanner.next()).optString("error", message);

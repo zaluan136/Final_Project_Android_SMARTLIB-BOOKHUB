@@ -37,6 +37,16 @@ web-admin/SmartLib/dist/
 key.properties
 
 # Generated output and local logs
+**/build/
+**/dist/
+**/.vite/
+*.log
+*.apk
+*.aab
+*.ap_
+*.hprof
+Thumbs.db
+
 **/coverage/
 **/npm-debug.log*
 **/yarn-debug.log*

@@ -20,6 +20,7 @@ public final class Library {
   public enum Status {
     WAITING,
     RESERVED,
+    APPROVED,
     BORROWED,
     RETURNED,
     CANCELLED,
@@ -69,7 +70,8 @@ public final class Library {
     public int renewals;
 
     public boolean active() {
-      return status == Status.WAITING || status == Status.RESERVED || status == Status.BORROWED;
+      return status == Status.WAITING || status == Status.RESERVED
+          || status == Status.APPROVED || status == Status.BORROWED;
     }
   }
 
@@ -93,7 +95,8 @@ public final class Library {
       return book.serverAvailable;
     int used = 0;
     for (Loan l : loans)
-      if (l.bookId.equals(id) && (l.status == Status.RESERVED || l.status == Status.BORROWED))
+      if (l.bookId.equals(id) && (l.status == Status.RESERVED
+          || l.status == Status.APPROVED || l.status == Status.BORROWED))
         used++;
     return book.copies - used;
   }

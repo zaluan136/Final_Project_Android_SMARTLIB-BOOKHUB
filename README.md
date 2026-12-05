@@ -14,6 +14,7 @@ Dự án đang ở giai đoạn prototype, **chưa sẵn sàng phát hành**. Ap
 | Danh mục, tìm kiếm, lọc, chi tiết và vị trí kệ                                      | Có trong app; nguồn dữ liệu đọc từ Firestore.                                                                                                               |
 | Đặt lịch, hủy, bàn giao, gia hạn, trả, phí quá hạn                                  | Có mã nghiệp vụ; cần kiểm thử toàn bộ trên Firebase và đồng thời với nhiều tài khoản. Phí chỉ được ghi nhận, không phải thanh toán.                         |
 | Thêm sách trên Android                                                              | Có form và tìm ấn bản Google Books; chưa có Hardcover/Open Library trên app.                                                                                |
+| Nhắc hạn trả                                                                        | Mục Phiếu mượn hiển thị sách quá hạn và đến hạn trong 3 ngày; không gửi thông báo đẩy.                                                                      |
 | Web quản trị                                                                        | Có quản lý sách, phiếu, tài khoản và quy định. Đọc sách/phiếu trực tiếp từ Firestore; thao tác quản trị dùng backend local. Danh sách web giới hạn 500 mục. |
 | Metadata trên web                                                                   | Hỗ trợ Google Books, Open Library và Hardcover khi backend có token. Dữ liệu phụ thuộc từng nguồn, có thể thiếu trường.                                     |
 | Hàng chờ online, quét QR/barcode/RFID, push, sơ đồ thư viện, ghi nhận sách hỏng/mất | Chưa hoàn chỉnh hoặc chưa triển khai; không trình bày như tính năng đã hoạt động.                                                                           |
@@ -22,50 +23,60 @@ Dự án đang ở giai đoạn prototype, **chưa sẵn sàng phát hành**. Ap
 
 ## Chuẩn bị
 
-- Windows, Android Studio, Android SDK 37, Gradle JDK 25; dự án cấu hình AGP 9.5.3 và Gradle Wrapper 9.6.0. Android hỗ trợ từ API 24.
+- Windows hoặc macOS, Android Studio, Android SDK 37, Gradle JDK 25; dự án cấu hình AGP 9.5.3 và Gradle Wrapper 9.6.0. Android hỗ trợ từ API 24.
 - Node.js 22 và npm. Có Internet để truy cập Firebase và các nguồn dữ liệu sách.
 - Đặt cấu hình Firebase Android phù hợp project vào `app/google-services.json`. Không đưa service-account key, token hoặc mật khẩu vào Git.
 - Bật Email/Password trong Firebase Authentication; chuẩn bị Firestore và tài khoản đã xác minh email. Quyền admin/thủ thư được xác định bằng custom claim.
 
-Mở PowerShell tại thư mục gốc, cài phụ thuộc:
+Mở terminal tại thư mục gốc, cài phụ thuộc:
 
-```powershell
-npm.cmd run setup
+```sh
+npm run setup
 ```
 
 ## Chạy web và backend local
 
-Backend sử dụng Firebase Admin SDK và chỉ lắng nghe trên máy quản trị. Cấu hình Application Default Credentials hoặc service-account key có quyền phù hợp. Ví dụ dùng key ở ngoài project:
+Kết nối thiết bị Android qua ADB nếu cần dùng app, rồi chạy tại thư mục gốc:
 
-```powershell
-$env:GOOGLE_CLOUD_PROJECT = "smartlib-bookhub"
-$env:GOOGLE_APPLICATION_CREDENTIALS = "C:\\duong-dan-ngoai-project\\service-account.json"
-$env:HARDCOVER_API_TOKEN = [System.Net.NetworkCredential]::new("", (Read-Host "Hardcover API token (có thể bỏ qua)" -AsSecureString)).Password
-npm.cmd run backend
+```sh
+npm start
 ```
 
-Giữ cửa sổ backend mở. Nếu không cấu hình token, các nguồn sách khác vẫn dùng được nhưng Hardcover không hoạt động. Không nhập token vào mã nguồn hoặc chia sẻ trong chat.
+Script chạy trên Windows và macOS. Lần đầu, nhập đường dẫn service account JSON có quyền với project. Script cấu hình ADB, chạy backend cùng web và hiển thị địa chỉ [http://127.0.0.1:5173/](http://127.0.0.1:5173/). Giữ terminal mở; nhấn Ctrl+C để dừng. Nếu cổng 4174 hoặc 5173 đã dùng, dừng tiến trình đang chiếm cổng trước.
 
-Mở PowerShell thứ hai tại thư mục gốc:
-
-```powershell
-npm.cmd run web
-```
-
-Mở [http://127.0.0.1:5173/](http://127.0.0.1:5173/) và đăng nhập bằng tài khoản admin hoặc thủ thư đã xác minh email. Backend mặc định chạy tại `127.0.0.1:4174`. Không triển khai server local này ra Internet như đang cấu hình.
+Đăng nhập web bằng tài khoản admin hoặc thủ thư đã xác minh email. Backend dùng Firebase Admin SDK và chỉ lắng nghe trên máy quản trị tại `127.0.0.1:4174`. Không triển khai server local ra Internet. Nếu cần Hardcover, đặt biến môi trường `HARDCOVER_API_TOKEN` trước khi chạy script; không đưa token hoặc key vào Git hay chat.
 
 ## Chạy Android debug
 
 1. Mở thư mục gốc bằng Android Studio, đồng bộ Gradle và chọn module `app`.
-2. Kết nối thiết bị với ADB hoặc chạy emulator; giữ backend local hoạt động.
-3. Chạy `adb reverse tcp:4174 tcp:4174` cho thiết bị. Nếu có nhiều thiết bị, dùng `adb -s SERIAL reverse tcp:4174 tcp:4174`.
-4. Run app, đăng nhập tài khoản đã xác minh. Độc giả dùng mục Khám phá và Phiếu mượn; thủ thư/admin dùng mục Quản lý.
+2. Kết nối thiết bị qua ADB hoặc chạy emulator.
+3. Chạy `npm start` tại thư mục gốc và giữ terminal mở.
 
-Khi kết nối ADB bị ngắt có thể cần chạy lại lệnh reverse. App debug không thể gửi thao tác ghi nếu không kết nối được backend local.
+   Script lưu đường dẫn key tại `%LOCALAPPDATA%\SmartLib\credentials-path.txt` trên Windows hoặc `~/.config/smartlib/credentials-path.txt` trên macOS.
+4. Run app và đăng nhập tài khoản đã xác minh. Độc giả dùng mục Khám phá và Phiếu mượn; thủ thư/admin dùng mục Quản lý.
+
+Nếu thiết bị kết nối sau khi chạy script hoặc ADB bị ngắt, nhấn Ctrl+C rồi chạy lại. App debug không thể gửi thao tác ghi nếu không kết nối được backend local. Để đổi file service account, xóa file lưu đường dẫn hoặc đặt biến môi trường `GOOGLE_APPLICATION_CREDENTIALS` trước khi chạy.
 
 ## Build và kiểm thử
 
-Các lệnh dưới chạy tại thư mục gốc trên Windows:
+Các lệnh Android chạy tại thư mục gốc.
+
+Windows (PowerShell):
+
+```powershell
+.\gradlew.bat :app:assembleDebug
+.\gradlew.bat :app:testDebugUnitTest :app:lintDebug
+```
+
+macOS (Terminal):
+
+```sh
+chmod +x gradlew
+./gradlew :app:assembleDebug
+./gradlew :app:testDebugUnitTest :app:lintDebug
+```
+
+Các lệnh tổng hợp khác:
 
 ```powershell
 npm.cmd run build          # Web production + Android debug
@@ -77,7 +88,7 @@ npm.cmd run test:rules     # Rules trên Firestore Emulator, project giả lập
 Có thể chạy riêng `npm.cmd run web:build` hoặc `npm.cmd run android:build`. Lần đầu chạy kiểm thử Rules cần Firebase CLI, Java và tải Firestore Emulator. Kiểm thử thiết bị cần thiết bị/emulator đang chạy:
 
 ```powershell
-.\\gradlew.bat :app:connectedDebugAndroidTest
+.\gradlew.bat :app:connectedDebugAndroidTest
 ```
 
 APK debug nằm tại `app/build/outputs/apk/debug/`. `assembleRelease` chỉ kiểm tra build; dự án chưa cấu hình ký release hoàn chỉnh và bản release vẫn phụ thuộc Functions. Kiểm thử Rules hiện mới bao phủ quyền đọc và từ chối ghi trực tiếp; chưa bao phủ giao dịch trực tiếp hay tranh chấp tồn kho.

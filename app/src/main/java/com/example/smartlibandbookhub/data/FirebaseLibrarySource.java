@@ -1,6 +1,7 @@
 package com.example.smartlibandbookhub.data;
 
 import com.example.smartlibandbookhub.domain.Library;
+import com.google.android.gms.tasks.Task;
 import com.google.android.gms.tasks.Tasks;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
@@ -15,6 +16,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 public final class FirebaseLibrarySource implements LibraryDataSource {
   private final FirebaseFirestore database = FirebaseFirestore.getInstance();
@@ -30,12 +33,19 @@ public final class FirebaseLibrarySource implements LibraryDataSource {
     return value == null ? 0L : value;
   }
 
-  private List<DocumentSnapshot> readAll(Query source) throws Exception {
+  private static <T> T await(Task<T> task, long deadline) throws Exception {
+    long remaining = deadline - android.os.SystemClock.elapsedRealtime();
+    if (remaining <= 0)
+      throw new TimeoutException("Không thể tải dữ liệu thư viện trong thời gian cho phép.");
+    return Tasks.await(task, remaining, TimeUnit.MILLISECONDS);
+  }
+
+  private List<DocumentSnapshot> readAll(Query source, long deadline) throws Exception {
     List<DocumentSnapshot> documents = new ArrayList<>();
     Query query = source.orderBy(FieldPath.documentId()).limit(100);
     DocumentSnapshot cursor = null;
     while (true) {
-      QuerySnapshot page = Tasks.await((cursor == null ? query : query.startAfter(cursor)).get(Source.SERVER));
+      QuerySnapshot page = await((cursor == null ? query : query.startAfter(cursor)).get(Source.SERVER), deadline);
       List<DocumentSnapshot> batch = page.getDocuments();
       documents.addAll(batch);
       if (batch.size() < 100)
@@ -51,10 +61,11 @@ public final class FirebaseLibrarySource implements LibraryDataSource {
       throw new IllegalStateException("Vui lòng đăng nhập để sử dụng thư viện.");
     if (!user.isEmailVerified())
       throw new IllegalStateException("Vui lòng xác minh email để tiếp tục.");
-    Object claim = Tasks.await(user.getIdToken(true)).getClaims().get("role");
+    long deadline = android.os.SystemClock.elapsedRealtime() + 15000;
+    Object claim = await(user.getIdToken(true), deadline).getClaims().get("role");
     boolean staff = "admin".equals(claim) || "librarian".equals(claim);
     Library library = new Library();
-    DocumentSnapshot settings = Tasks.await(database.document("settings/library").get(Source.SERVER));
+    DocumentSnapshot settings = await(database.document("settings/library").get(Source.SERVER), deadline);
     if (settings.exists()) {
       library.maxLoans = (int) number(settings, "maxLoans");
       library.loanDays = (int) number(settings, "loanDays");
@@ -64,7 +75,7 @@ public final class FirebaseLibrarySource implements LibraryDataSource {
     }
     Set<String> bookIds = new HashSet<>();
     for (DocumentSnapshot document : readAll(database.collection("books")
-        .whereEqualTo("archived", false))) {
+        .whereEqualTo("archived", false), deadline)) {
       Library.Book book = new Library.Book(document.getId(), text(document, "title"),
           text(document, "author"), text(document, "category"), text(document, "isbn"),
           text(document, "shelf"), text(document, "description"), (int) number(document, "copies"),
@@ -81,7 +92,7 @@ public final class FirebaseLibrarySource implements LibraryDataSource {
     Query query = database.collection("loans");
     if (!staff)
       query = query.whereEqualTo("readerId", user.getUid());
-    for (DocumentSnapshot document : readAll(query)) {
+    for (DocumentSnapshot document : readAll(query, deadline)) {
       Library.Loan loan = new Library.Loan();
       loan.id = document.getId();
       loan.bookId = text(document, "bookId");

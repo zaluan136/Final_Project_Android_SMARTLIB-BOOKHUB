@@ -52,14 +52,24 @@ public final class LoansFragment extends Fragment {
       }
       entries.sort((first, second) -> Boolean.compare(second.active(), first.active()));
       int overdue = 0;
+      int dueSoon = 0;
       long today = LibraryFormat.today();
       for (Library.Loan loan : entries) {
-        if (loan.status == Library.Status.BORROWED && loan.dueDay < today)
+        if (loan.status != Library.Status.BORROWED)
+          continue;
+        if (loan.dueDay < today)
           overdue++;
+        else if (loan.dueDay - today <= 3)
+          dueSoon++;
       }
       android.widget.TextView reminder = header.findViewById(R.id.loans_overdue);
-      reminder.setVisibility(overdue > 0 ? View.VISIBLE : View.GONE);
-      reminder.setText(getString(R.string.overdue_reminder, overdue));
+      reminder.setVisibility(overdue + dueSoon > 0 ? View.VISIBLE : View.GONE);
+      String reminderText = overdue > 0 ? getString(R.string.overdue_reminder, overdue) : "";
+      if (dueSoon > 0) {
+        if (!reminderText.isEmpty()) reminderText += "\n";
+        reminderText += getString(R.string.due_soon_reminder, dueSoon);
+      }
+      reminder.setText(reminderText);
       header.findViewById(R.id.loans_empty).setVisibility(entries.isEmpty() ? View.VISIBLE : View.GONE);
       LoanRowBinder binder = new LoanRowBinder(state.library, state.role, viewModel, activity::confirm);
       LibraryListAdapter adapter = new LibraryListAdapter(requireContext(), header, state.library,

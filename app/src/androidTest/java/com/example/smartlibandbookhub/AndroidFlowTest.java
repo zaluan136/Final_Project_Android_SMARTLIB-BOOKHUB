@@ -81,7 +81,7 @@ public class AndroidFlowTest {
       });
       InstrumentationRegistry.getInstrumentation().waitForIdleSync();
       scenario.onActivity(a -> {
-        assertTrue(contains(a.findViewById(R.id.manage_container), "không phải cơ chế đăng nhập"));
+        assertTrue(contains(a.findViewById(R.id.manage_container), a.getString(R.string.management_reader_guard)));
         NavigationBarView nav = a.findViewById(R.id.navigation);
         nav.setSelectedItemId(R.id.nav_profile);
       });

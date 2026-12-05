@@ -49,7 +49,11 @@ final class LoanRowBinder {
         + (loan.status == Status.RETURNED ? "ghi nhận: " : "tạm tính: ") + LibraryFormat.money(fine) : "");
     MaterialButton action = row.findViewById(R.id.loan_action);
     action.setVisibility(View.VISIBLE);
-    if (desk && loan.status == Status.RESERVED && loan.pickupDay == today) {
+    if (desk && loan.status == Status.RESERVED && loan.pickupDay >= today) {
+      action.setText("Duyệt phiếu");
+      action.setOnClickListener(v -> confirmation.confirm("Duyệt yêu cầu mượn “" + book.title + "”?",
+          () -> viewModel.approve(role, loan.id, LibraryFormat.today())));
+    } else if (desk && loan.status == Status.APPROVED && loan.pickupDay == today) {
       action.setText("Xác nhận bàn giao");
       action.setOnClickListener(v -> confirmation.confirm("Bàn giao “" + book.title + "” cho độc giả?",
           () -> viewModel.checkout(role, loan.id, LibraryFormat.today())));
@@ -76,11 +80,20 @@ final class LoanRowBinder {
   static String status(Loan l, long today) {
     switch (l.status) {
       case RESERVED:
-        return l.pickupDay < today ? "QUÁ NGÀY NHẬN" : l.pickupDay > today ? "ĐÃ ĐẶT LỊCH" : "SẴN SÀNG NHẬN";
+        return l.pickupDay < today ? "QUÁ NGÀY NHẬN" : "CHỜ DUYỆT";
+      case APPROVED:
+        return l.pickupDay < today ? "QUÁ NGÀY NHẬN"
+            : l.pickupDay == today ? "SẴN SÀNG NHẬN" : "ĐÃ DUYỆT";
       case WAITING:
         return "ĐANG CHỜ CÓ SÁCH";
       case BORROWED:
-        return l.dueDay < today ? "QUÁ HẠN " + (today - l.dueDay) + " NGÀY" : "ĐANG MƯỢN";
+        if (l.dueDay < today)
+          return "QUÁ HẠN " + (today - l.dueDay) + " NGÀY";
+        if (l.dueDay == today)
+          return "ĐẾN HẠN HÔM NAY";
+        if (l.dueDay - today <= 3)
+          return "CÒN " + (l.dueDay - today) + " NGÀY";
+        return "ĐANG MƯỢN";
       case RETURNED:
         return "ĐÃ TRẢ";
       case CANCELLED:
