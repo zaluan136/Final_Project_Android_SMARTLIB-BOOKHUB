@@ -961,7 +961,7 @@ function renderUsers() {
         <select aria-label="Vai trò" onchange="changeRole('${escapeHtml(user.uid)}',this.value)" ${user.uid === currentUser?.uid ? "disabled" : ""}>
           <option value="reader" ${user.role === "reader" ? "selected" : ""}>Độc giả</option>
           <option value="librarian" ${user.role === "librarian" ? "selected" : ""}>Thủ thư</option>
-          <option value="admin" ${user.role === "admin" ? "selected" : ""}>Admin</option>
+          <option value="admin" ${user.role === "admin" ? "selected" : ""}>Quản trị viên</option>
         </select>
         <button onclick="toggleUser('${escapeHtml(user.uid)}',${!user.disabled})" ${user.uid === currentUser?.uid ? "disabled" : ""}>${user.disabled ? "Mở khóa" : "Khóa"}</button>
       </td>
@@ -978,7 +978,7 @@ function renderUsers() {
     </div>
     <section class="card">
       <div class="toolbar"><h2>Danh sách tài khoản</h2><button id="refreshUsers">↻ Làm mới</button></div>
-      <div class="scroll"><table><thead><tr><th>Tài khoản</th><th>Vai trò</th><th>Trạng thái</th><th>Email</th><th>Ngày tạo</th><th>User UID</th><th>Thao tác</th></tr></thead><tbody>${rows || '<tr><td colspan="7" class="empty">Không tìm thấy tài khoản</td></tr>'}</tbody></table></div>
+      <div class="scroll"><table><thead><tr><th>Tài khoản</th><th>Vai trò</th><th>Trạng thái</th><th>Xác minh email</th><th>Ngày tạo</th><th>UID</th><th>Thao tác</th></tr></thead><tbody>${rows || '<tr><td colspan="7" class="empty">Không tìm thấy tài khoản</td></tr>'}</tbody></table></div>
     </section>`;
   $("refreshUsers").onclick = loadUsers;
 }
@@ -1124,7 +1124,7 @@ $("initialAdminButton").onclick = async () => {
   try {
     await bootstrapInitialAdmin();
     await signOut(auth);
-    $("loginError").textContent = "Đã cấp quyền admin. Vui lòng đăng nhập lại.";
+    $("loginError").textContent = "Đã cấp quyền quản trị viên. Vui lòng đăng nhập lại.";
   } catch (error) {
     $("loginError").textContent = callableError(error);
   } finally {
@@ -1154,12 +1154,12 @@ onAuthStateChanged(auth, async (user) => {
       $("adminApp").hidden = true;
       if (user.uid === initialAdminUid) {
         $("loginError").textContent =
-          "Tài khoản chủ dự án chưa có role admin. Bấm nút bên dưới để khởi tạo.";
+          "Tài khoản chủ dự án chưa có quyền quản trị viên. Chọn nút bên dưới để khởi tạo.";
         $("initialAdminButton").hidden = false;
         return;
       }
       await signOut(auth);
-      $("loginError").textContent = "Web dành cho admin và thủ thư.";
+      $("loginError").textContent = "Trang quản lý dành cho quản trị viên và thủ thư.";
       return;
     }
     $("authGate").hidden = true;

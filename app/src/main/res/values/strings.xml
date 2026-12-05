@@ -49,14 +49,14 @@
         nghệ\nTầng 3: Kệ D, Khoa học\n\nSơ đồ minh họa. Xem vị trí cụ thể trong từng đầu sách.</string>
     <string name="demo_about_title">Giới thiệu BookHub</string>
     <string name="demo_about_details">BookHub giúp bạn tìm sách và quản lý phiếu mượn trực tuyến.</string>
-    <string name="overdue_reminder">Bạn có %1$d sách quá hạn. Vui lòng trả sách sớm.</string>
-    <string name="due_soon_reminder">Bạn có %1$d sách đến hạn trong 3 ngày tới.</string>
+    <string name="overdue_reminder">Bạn có %1$d phiếu mượn quá hạn. Vui lòng trả sách sớm.</string>
+    <string name="due_soon_reminder">Bạn có %1$d phiếu mượn đến hạn trong 3 ngày tới.</string>
     <string name="loans_description">Theo dõi lịch nhận, hạn trả và lịch sử ngay tại đây.</string>
     <string name="no_loans">Chưa có phiếu mượn</string>
     <string name="no_loans_description">Chọn sách ở mục Khám phá để đặt lịch nhận.</string>
     <string name="explore_books">Khám phá sách</string>
     <string name="management_space">Không gian nghiệp vụ</string>
-    <string name="management_reader_guard">Chức năng này dành cho thủ thư và quản trị.</string>
+    <string name="management_reader_guard">Chức năng này dành cho thủ thư và quản trị viên.</string>
     <string name="library_overview">Tổng quan thư viện</string>
     <string name="library_overview_details">%1$d bản sách, %2$d bản có sẵn\n%3$d bản đang mượn, %4$d
         yêu cầu đang chờ</string>

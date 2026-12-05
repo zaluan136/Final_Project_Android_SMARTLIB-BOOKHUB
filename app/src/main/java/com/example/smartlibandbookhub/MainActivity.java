@@ -51,7 +51,7 @@ public final class MainActivity extends AppCompatActivity {
   private boolean busy;
   private boolean refreshing;
   private long loadedDay = Long.MIN_VALUE;
-  private static final String[] ROLES = { "Độc giả", "Thủ thư", "Quản trị" };
+  private static final String[] ROLES = { "Độc giả", "Thủ thư", "Quản trị viên" };
 
   @Override
   protected void onCreate(Bundle saved) {
