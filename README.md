@@ -1,5 +1,7 @@
 # SmartLib / BookHub
 
+Mã nguồn dự án: [GitHub](https://github.com/zaluan136/Final_Project_Android_SMARTLIB-BOOKHUB.git).
+
 Ứng dụng Android và web quản lý đặt lịch mượn, trả sách thư viện.
 Nhóm thực hiện: Nguyễn Hòa Khang (524H0098), Lý Gia Luân (524H0109).
 
