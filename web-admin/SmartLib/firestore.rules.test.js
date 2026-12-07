@@ -13,6 +13,17 @@ import {
   setDoc,
   where,
 } from "firebase/firestore";
+import { deleteApp, initializeApp } from "firebase/app";
+import {
+  collection as liteCollection,
+  connectFirestoreEmulator as connectLiteEmulator,
+  doc as liteDoc,
+  getDoc as liteGetDoc,
+  getDocs as liteGetDocs,
+  getFirestore as getLiteFirestore,
+  limit as liteLimit,
+  query as liteQuery,
+} from "firebase/firestore/lite";
 
 let environment;
 const verified = { email_verified: true };
@@ -44,6 +55,26 @@ before(async () => {
 });
 after(async () => {
   if (environment) await environment.cleanup();
+});
+
+test("Firestore Lite reads books, loans, readers and settings for staff", async () => {
+  const app = initializeApp({ projectId: "demo-smartlib-security" }, "lite-test");
+  const db = getLiteFirestore(app);
+  const [host, port] = process.env.FIRESTORE_EMULATOR_HOST.split(":");
+  connectLiteEmulator(db, host, Number(port), {
+    mockUserToken: { sub: "staff", ...staff },
+  });
+  try {
+    const books = await liteGetDocs(liteQuery(liteCollection(db, "books"), liteLimit(500)));
+    const loans = await liteGetDocs(liteQuery(liteCollection(db, "loans"), liteLimit(500)));
+    const readers = await liteGetDocs(liteQuery(liteCollection(db, "readers"), liteLimit(500)));
+    const settings = await liteGetDoc(liteDoc(db, "settings", "library"));
+    if (books.size !== 1 || loans.size !== 1 || readers.size !== 1 || settings.data().maxLoans !== 3) {
+      throw new Error("Firestore Lite returned unexpected staff data");
+    }
+  } finally {
+    await deleteApp(app);
+  }
 });
 
 test("chỉ tài khoản xác minh được đọc danh mục", async () => {

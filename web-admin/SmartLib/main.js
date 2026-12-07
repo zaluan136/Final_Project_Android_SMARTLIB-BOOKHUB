@@ -9,11 +9,11 @@ import {
 import {
   collection,
   doc,
-  getDocFromServer,
-  getDocsFromServer,
+  getDoc,
+  getDocs,
   limit,
   query as firestoreQuery,
-} from "firebase/firestore";
+} from "firebase/firestore/lite";
 
 void analyticsReady;
 const initialAdminUid = "edm47evBHnWIO4BgcU5sjrNL0323";
@@ -80,7 +80,7 @@ async function localAdminRequest(path, options = {}) {
   const body = options.body ? JSON.parse(options.body) : {};
   let response;
   if (path === "/admin/books" && method === "GET") {
-    const snapshot = await getDocsFromServer(
+    const snapshot = await getDocs(
       firestoreQuery(collection(db, "books"), limit(500)),
     );
     return {
@@ -101,8 +101,8 @@ async function localAdminRequest(path, options = {}) {
     });
   } else if (path === "/admin/loans" && method === "GET") {
     const [loanSnapshot, readerSnapshot] = await Promise.all([
-      getDocsFromServer(firestoreQuery(collection(db, "loans"), limit(500))),
-      getDocsFromServer(firestoreQuery(collection(db, "readers"), limit(500))),
+      getDocs(firestoreQuery(collection(db, "loans"), limit(500))),
+      getDocs(firestoreQuery(collection(db, "readers"), limit(500))),
     ]);
     const readers = new Map(
       readerSnapshot.docs.map((item) => [item.id, item.data()]),
@@ -134,7 +134,7 @@ async function localAdminRequest(path, options = {}) {
       requestId: crypto.randomUUID(),
     });
   } else if (path === "/admin/settings" && method === "GET") {
-    const snapshot = await getDocFromServer(doc(db, "settings", "library"));
+    const snapshot = await getDoc(doc(db, "settings", "library"));
     return {
       settings: snapshot.exists()
         ? snapshot.data()
