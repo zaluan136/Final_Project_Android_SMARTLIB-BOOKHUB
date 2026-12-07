@@ -65,7 +65,8 @@ final class BookMetadataSearch {
   private static void load(String query, String language, List<Result> results, Set<String> seen)
       throws Exception {
     String url = "https://www.googleapis.com/books/v1/volumes?q="
-        + URLEncoder.encode(query, StandardCharsets.UTF_8.name()) + "&maxResults=30&projection=full&langRestrict=" + language;
+        + URLEncoder.encode(query, StandardCharsets.UTF_8.name()) + "&maxResults=30&projection=full&langRestrict="
+        + language;
     HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
     try {
       connection.setConnectTimeout(7000);

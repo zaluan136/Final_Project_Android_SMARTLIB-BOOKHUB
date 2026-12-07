@@ -4,6 +4,20 @@
 
 Android dùng Java + XML; web quản trị dùng Vite và JavaScript. Firebase Authentication quản lý đăng nhập, Cloud Firestore lưu sách và phiếu.
 
+## Tài khoản kiểm thử
+
+Các tài khoản sau đang hoạt động và đã xác minh email theo Firebase tại thời điểm kiểm tra.
+
+| Vai trò | Tài khoản | Mật khẩu |
+| --- | --- | --- |
+| Độc giả | `user1@gmail.com` | Nhóm cung cấp riêng |
+| Thủ thư | `thuthu-demo-81de4801@example.com` | Nhóm cung cấp riêng |
+| Quản trị viên | `admin@gmail.com` | Nhóm cung cấp riêng |
+
+Firebase Authentication không cho phép xem lại mật khẩu hiện tại. Nhóm cần cung cấp mật khẩu đang dùng hoặc thiết lập tài khoản kiểm thử trước khi nộp. Web quản trị dành cho thủ thư và quản trị viên.
+
+Để kiểm tra, độc giả tìm sách và đặt lịch. Thủ thư duyệt phiếu, bàn giao và nhận trả. Quản trị viên có thể quản lý tài khoản và quy định trên web. Theo cấu hình mặc định trong mã nguồn, mỗi độc giả có tối đa 3 phiếu đang xử lý, thời hạn mượn 14 ngày, được gia hạn 1 lần thêm 7 ngày và phí quá hạn là 3.000 đồng mỗi ngày. Quản trị viên có thể cập nhật quy định.
+
 ## Trạng thái và phạm vi
 
 Dự án đang ở giai đoạn prototype, **chưa sẵn sàng phát hành**. App dùng dữ liệu Firebase online, không có lựa chọn chuyển sang chế độ offline trong luồng chính.

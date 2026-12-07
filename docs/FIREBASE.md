@@ -40,4 +40,4 @@ Trước release cần kiểm tra ít nhất: hai người cùng đặt bản cu
 
 Không mặc định triển khai Rules, indexes hoặc Functions chỉ vì build/test thành công. So sánh cấu hình với project đích và kiểm thử trước khi triển khai. Nếu tiếp tục dùng Functions, cần xác nhận trạng thái dịch vụ và yêu cầu thanh toán của project; trong kiến trúc hiện tại không thể khẳng định bản release hoạt động chỉ với Spark.
 
-Không có job tự động hết hạn khi chỉ chạy backend local. Hàng chờ online, thông báo đẩy, QR/barcode/RFID, sơ đồ thư viện và xử lý sách hỏng/mất chưa hoàn chỉnh. Nội dung này thuộc hướng phát triển, không mô tả là đã hoạt động.
+Backend local xử lý phiếu quá ngày nhận khi khởi động và định kỳ 30 phút trong lúc hoạt động. Hàng chờ online, thông báo đẩy, QR/barcode/RFID, sơ đồ thư viện và xử lý sách hỏng/mất thuộc hướng phát triển.

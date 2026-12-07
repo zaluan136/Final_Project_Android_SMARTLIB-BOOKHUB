@@ -314,14 +314,16 @@ async function openPage(page) {
                   escapeHtml(x.id) +
                   "')\">Ghi nhận trả</button>"
                 : x.status === "RESERVED"
-                  ? "<button onclick=\"approveLoan('" + escapeHtml(x.id) + "')\">Duyệt phiếu</button>"
-                : x.status === "APPROVED" && x.pickupDay === today
-                  ? "<button onclick=\"checkoutLoan('" +
+                  ? "<button onclick=\"approveLoan('" +
                     escapeHtml(x.id) +
-                    "')\">Bàn giao sách</button>"
-                  : x.status === "APPROVED"
-                    ? "Chờ ngày hẹn"
-                    : "—";
+                    "')\">Duyệt phiếu</button>"
+                  : x.status === "APPROVED" && x.pickupDay === today
+                    ? "<button onclick=\"checkoutLoan('" +
+                      escapeHtml(x.id) +
+                      "')\">Bàn giao sách</button>"
+                    : x.status === "APPROVED"
+                      ? "Chờ ngày hẹn"
+                      : "—";
             return (
               "<tr><td>" +
               escapeHtml(x.title || "—") +
@@ -907,7 +909,11 @@ function openBookDialog(book = null) {
 window.approveLoan = async (id) => {
   if (!confirm("Xác nhận duyệt phiếu đặt sách?")) return;
   try {
-    await bookhubCall({ command: "approve", loanId: id, requestId: crypto.randomUUID() });
+    await bookhubCall({
+      command: "approve",
+      loanId: id,
+      requestId: crypto.randomUUID(),
+    });
     notify("Đã duyệt phiếu.");
     await openPage("loans");
   } catch (error) {
@@ -1124,7 +1130,8 @@ $("initialAdminButton").onclick = async () => {
   try {
     await bootstrapInitialAdmin();
     await signOut(auth);
-    $("loginError").textContent = "Đã cấp quyền quản trị viên. Vui lòng đăng nhập lại.";
+    $("loginError").textContent =
+      "Đã cấp quyền quản trị viên. Vui lòng đăng nhập lại.";
   } catch (error) {
     $("loginError").textContent = callableError(error);
   } finally {
@@ -1159,7 +1166,8 @@ onAuthStateChanged(auth, async (user) => {
         return;
       }
       await signOut(auth);
-      $("loginError").textContent = "Trang quản lý dành cho quản trị viên và thủ thư.";
+      $("loginError").textContent =
+        "Trang quản lý dành cho quản trị viên và thủ thư.";
       return;
     }
     $("authGate").hidden = true;

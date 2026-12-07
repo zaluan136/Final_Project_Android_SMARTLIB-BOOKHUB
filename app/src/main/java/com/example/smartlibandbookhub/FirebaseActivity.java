@@ -142,7 +142,10 @@ public final class FirebaseActivity extends AppCompatActivity {
       String status = loan.status;
       label(loan.title + "\n" + loanStatusLabel(status), 16);
       if (loan.createdAt != null)
-        label("Ngày đặt: " + new java.text.SimpleDateFormat("dd/MM/yyyy", new java.util.Locale("vi", "VN")).format(loan.createdAt), 14);
+        label(
+            "Ngày đặt: "
+                + new java.text.SimpleDateFormat("dd/MM/yyyy", new java.util.Locale("vi", "VN")).format(loan.createdAt),
+            14);
       if (loan.approvedDay != null && loan.approvedDay > 0)
         label("Ngày duyệt: " + LibraryFormat.date(loan.approvedDay), 14);
       if (loan.checkoutDay != null && loan.checkoutDay > 0)
@@ -196,7 +199,8 @@ public final class FirebaseActivity extends AppCompatActivity {
     }
     if (!alerts.isEmpty()) {
       label("Thông báo mượn sách", 22);
-      for (String alert : alerts) label(alert, 15);
+      for (String alert : alerts)
+        label(alert, 15);
     }
   }
 
@@ -321,7 +325,8 @@ public final class FirebaseActivity extends AppCompatActivity {
     java.util.Set<String> categories = new java.util.HashSet<>();
     java.util.Set<String> readIds = new java.util.HashSet<>();
     for (OnlineLoan loan : state.loans)
-      if (loan.bookId != null) readIds.add(loan.bookId);
+      if (loan.bookId != null)
+        readIds.add(loan.bookId);
     for (OnlineBook book : state.books)
       if (readIds.contains(book.id) && book.category != null && !book.category.trim().isEmpty())
         categories.add(book.category.trim().toLowerCase(java.util.Locale.ROOT));
@@ -349,7 +354,8 @@ public final class FirebaseActivity extends AppCompatActivity {
       String value = "smartlib:reader:" + user.getUid();
       com.google.zxing.common.BitMatrix matrix = new com.google.zxing.MultiFormatWriter()
           .encode(value, com.google.zxing.BarcodeFormat.QR_CODE, 600, 600);
-      android.graphics.Bitmap bitmap = android.graphics.Bitmap.createBitmap(600, 600, android.graphics.Bitmap.Config.RGB_565);
+      android.graphics.Bitmap bitmap = android.graphics.Bitmap.createBitmap(600, 600,
+          android.graphics.Bitmap.Config.RGB_565);
       for (int y = 0; y < 600; y++)
         for (int x = 0; x < 600; x++)
           bitmap.setPixel(x, y, matrix.get(x, y) ? android.graphics.Color.BLACK : android.graphics.Color.WHITE);

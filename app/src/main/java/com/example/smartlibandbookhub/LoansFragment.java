@@ -66,7 +66,8 @@ public final class LoansFragment extends Fragment {
       reminder.setVisibility(overdue + dueSoon > 0 ? View.VISIBLE : View.GONE);
       String reminderText = overdue > 0 ? getString(R.string.overdue_reminder, overdue) : "";
       if (dueSoon > 0) {
-        if (!reminderText.isEmpty()) reminderText += "\n";
+        if (!reminderText.isEmpty())
+          reminderText += "\n";
         reminderText += getString(R.string.due_soon_reminder, dueSoon);
       }
       reminder.setText(reminderText);

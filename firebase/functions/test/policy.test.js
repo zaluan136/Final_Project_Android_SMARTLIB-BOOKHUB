@@ -51,7 +51,10 @@ test("approval and checkout require staff and the correct state and date", () =>
   assert.equal(approved.status, "APPROVED");
   assert.throws(() => P.transition("checkout", reader, approved, 20000, rules));
   assert.throws(() => P.transition("checkout", staff, approved, 20001, rules));
-  assert.equal(P.transition("checkout", staff, approved, 20000, rules).dueDay, 20014);
+  assert.equal(
+    P.transition("checkout", staff, approved, 20000, rules).dueDay,
+    20014,
+  );
 });
 test("full lifecycle uses snapshotted fine and preserves input", () => {
   const approved = P.transition("approve", staff, loan, 20000, rules);

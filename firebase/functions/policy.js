@@ -53,7 +53,10 @@ function transition(command, user, loan, today, policy) {
     next.status = "CANCELLED";
   } else if (command === "approve") {
     staff(user);
-    ensure(loan.status === "RESERVED" && loan.pickupDay >= today, "Phiếu không thể duyệt.");
+    ensure(
+      loan.status === "RESERVED" && loan.pickupDay >= today,
+      "Phiếu không thể duyệt.",
+    );
     next.status = "APPROVED";
     next.approvedDay = today;
   } else if (command === "checkout") {

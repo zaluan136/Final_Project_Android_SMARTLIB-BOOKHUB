@@ -6,7 +6,7 @@ local.properties
 /captures/
 .externalNativeBuild/
 .cxx/
-assets/
+/assets/
 # Dependencies and generated output
 node_modules/
 build/
@@ -40,4 +40,7 @@ key.properties
 /.smartlib-audit/
 .DS_Store
 Thumbs.db
+~$*.docx
+/report.pdf
+/source-smartlib.zip
 AGENTS.MD
