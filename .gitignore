@@ -19,6 +19,7 @@ coverage/
 *.hprof
 
 # Local Firebase configuration and credentials
+/.credentials/
 /app/google-services.json
 .firebase/
 *service-account*.json

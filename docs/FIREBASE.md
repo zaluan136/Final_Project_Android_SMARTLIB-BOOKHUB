@@ -17,7 +17,7 @@ Cấu hình dự án hiện dùng Firebase project `smartlib-bookhub` và packag
 3. Dùng tài khoản admin/thủ thư đã được cấp custom claim để vào web. Admin SDK cần thông tin xác thực hợp lệ; tài khoản web không tự cấp cho chính nó quyền admin.
 4. App Check Android release sử dụng Play Integrity; cần cấu hình Firebase và chứng thư phù hợp trước khi kiểm thử bản release. Không đưa debug token lên Git hoặc chat.
 
-Chạy local theo [README](../README.md#chạy-web-và-backend-local). Backend cần Application Default Credentials hoặc `GOOGLE_APPLICATION_CREDENTIALS`; cấu hình Firebase client không cấp quyền Admin SDK. Không chia sẻ key hoặc dùng key trong APK/web.
+Chạy local theo [README](../README.md#chạy-web-và-backend-local). Script `npm start` yêu cầu đường dẫn service account hoặc biến `GOOGLE_APPLICATION_CREDENTIALS`; cấu hình Firebase client không cấp quyền Admin SDK. Chỉ gửi key riêng cho người được giao kiểm thử, không đưa key vào APK, web hoặc Git.
 
 ## Chạy kiểm thử
 

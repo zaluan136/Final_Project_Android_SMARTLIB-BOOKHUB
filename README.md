@@ -39,16 +39,18 @@ Firestore Rules hiện chặn ghi trực tiếp từ client. Không xóa Functio
 
 - Windows hoặc macOS, Android Studio, Android SDK 37, Gradle JDK 25; dự án cấu hình AGP 9.5.3 và Gradle Wrapper 9.6.0. Android hỗ trợ từ API 24.
 - Node.js 22 và npm. Có Internet để truy cập Firebase và các nguồn dữ liệu sách.
-- Đặt cấu hình Firebase Android phù hợp project vào `app/google-services.json`.
-- Bật Email/Password trong Firebase Authentication; chuẩn bị Firestore và tài khoản đã xác minh email.
+- Nhận riêng thư mục `.credentials` từ nhóm. Sao chép `.credentials/google-services.json` vào `app/google-services.json`.
+- Giữ `.credentials/service-account.json` trên máy. Khi script yêu cầu, nhập đường dẫn đến tệp, ví dụ `.credentials/service-account.json` nếu thư mục này nằm tại thư mục gốc dự án.
+- Với Firebase project riêng, bật Email/Password trong Firebase Authentication và chuẩn bị Firestore cùng tài khoản đã xác minh email.
+
+Thư mục `.credentials` không có trên GitHub và được gửi riêng cùng mật khẩu tài khoản kiểm thử. Service account có quyền quản trị Firebase.
 
 ## Chạy web và backend local
 
 - Windows PowerShell: `npm.cmd start`
 - macOS: `npm start`
-  Script tự cài phụ thuộc từ các tệp khóa npm nếu còn thiếu.
 
-Script chạy trên Windows và macOS. Lần đầu, nhập đường dẫn service account JSON có quyền với project. Script cấu hình ADB, chạy backend cùng web và hiển thị địa chỉ [http://127.0.0.1:5173/](http://127.0.0.1:5173/). Giữ terminal mở; nhấn Ctrl+C để dừng. Nếu cổng 4174 hoặc 5173 đã dùng, dừng tiến trình đang chiếm cổng trước.
+Script tự cài phụ thuộc từ các tệp khóa npm nếu còn thiếu. Lần đầu, nhập đường dẫn service account JSON có quyền với project. Script cấu hình ADB, chạy backend cùng web và hiển thị địa chỉ [http://127.0.0.1:5173/](http://127.0.0.1:5173/). Giữ terminal mở; nhấn Ctrl+C để dừng. Nếu cổng 4174 hoặc 5173 đã dùng, dừng tiến trình đang chiếm cổng trước. Đã kiểm tra script trên Windows; chưa kiểm tra trên macOS.
 
 Đăng nhập web bằng tài khoản admin hoặc thủ thư đã xác minh email. Backend dùng Firebase Admin SDK và chỉ lắng nghe trên máy quản trị tại `127.0.0.1:4174`. Không triển khai server local ra Internet. Nếu cần Hardcover, đặt biến môi trường `HARDCOVER_API_TOKEN` trước khi chạy script; không đưa token hoặc key vào Git hay chat.
 
@@ -56,7 +58,7 @@ Script chạy trên Windows và macOS. Lần đầu, nhập đường dẫn serv
 
 1. Mở thư mục gốc bằng Android Studio, đồng bộ Gradle và chọn module `app`.
 2. Kết nối thiết bị qua ADB hoặc chạy emulator.
-3. Chạy `npm start` tại thư mục gốc và giữ terminal mở.
+3. Chạy `npm.cmd start` trên Windows PowerShell hoặc `npm start` trên macOS tại thư mục gốc và giữ terminal mở.
 
    Script lưu đường dẫn key tại `%LOCALAPPDATA%\SmartLib\credentials-path.txt` trên Windows hoặc `~/.config/smartlib/credentials-path.txt` trên macOS.
 
@@ -100,4 +102,6 @@ Trên macOS, dùng `npm run build`, `npm run android:check`, `npm run test:backe
 .\gradlew.bat :app:connectedDebugAndroidTest
 ```
 
-APK debug nằm tại `app/build/outputs/apk/debug/`. `assembleRelease`.
+Lần kiểm tra trên máy ảo Windows gần nhất, 7/10 instrumentation test đạt. Ba test màn hình chưa xử lý trạng thái chưa đăng nhập và cần cập nhật trước khi chạy lại.
+
+APK debug nằm tại `app/build/outputs/apk/debug/`.
