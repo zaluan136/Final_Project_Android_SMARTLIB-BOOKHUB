@@ -146,9 +146,9 @@ function stop(code) {
   process.exitCode = code;
 }
 
-function run(file, args, env) {
+function run(file, args, env, cwd = root) {
   const child = spawn(process.execPath, [file, ...args], {
-    cwd: root,
+    cwd,
     env,
     stdio: "inherit",
   });
@@ -201,7 +201,7 @@ async function main() {
     GOOGLE_APPLICATION_CREDENTIALS: file,
   };
   run(backend, [], env);
-  run(vite, ["--host", "127.0.0.1", "--port", "5173", "--strictPort"], env);
+  run(vite, ["--host", "127.0.0.1", "--port", "5173", "--strictPort"], env, path.join(root, "web-admin", "SmartLib"));
   console.log("Web: http://127.0.0.1:5173/  |  Nhan Ctrl+C de dung.");
   await openWeb();
 }
