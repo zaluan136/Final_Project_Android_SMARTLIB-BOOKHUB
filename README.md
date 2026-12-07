@@ -28,19 +28,14 @@ Dự án đang ở giai đoạn prototype, **chưa sẵn sàng phát hành**. Ap
 - Đặt cấu hình Firebase Android phù hợp project vào `app/google-services.json`. Không đưa service-account key, token hoặc mật khẩu vào Git.
 - Bật Email/Password trong Firebase Authentication; chuẩn bị Firestore và tài khoản đã xác minh email. Quyền admin/thủ thư được xác định bằng custom claim.
 
-Mở terminal tại thư mục gốc, cài phụ thuộc:
-
-```sh
-npm run setup
-```
-
 ## Chạy web và backend local
 
-Kết nối thiết bị Android qua ADB nếu cần dùng app, rồi chạy tại thư mục gốc:
+Clone repository hoặc giải nén ZIP mã nguồn. Kết nối Android qua ADB nếu cần dùng app. Mở terminal tại thư mục gốc và chạy:
 
-```sh
-npm start
-```
+- Windows PowerShell: `npm.cmd start`
+- macOS: `npm start`
+
+Script tự cài phụ thuộc từ các tệp khóa npm nếu còn thiếu. Người chấm cần nhận riêng cấu hình Firebase Android (`app/google-services.json`) để chạy app và đường dẫn tới thông tin xác thực Firebase dành cho backend. Cần tài khoản demo đã xác minh để đăng nhập.
 
 Script chạy trên Windows và macOS. Lần đầu, nhập đường dẫn service account JSON có quyền với project. Script cấu hình ADB, chạy backend cùng web và hiển thị địa chỉ [http://127.0.0.1:5173/](http://127.0.0.1:5173/). Giữ terminal mở; nhấn Ctrl+C để dừng. Nếu cổng 4174 hoặc 5173 đã dùng, dừng tiến trình đang chiếm cổng trước.
 

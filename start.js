@@ -117,8 +117,21 @@ function run(file, args, env) {
 }
 
 async function main() {
-  if (!validFile(vite) || !fs.existsSync(path.join(root, "firebase", "functions", "node_modules"))) {
-    throw new Error("Thieu dependencies. Chay npm run setup truoc.");
+  const adminPackage = path.join(root, "firebase", "functions", "node_modules", "firebase-admin", "package.json");
+  if (!validFile(vite) || !validFile(adminPackage)) {
+    const npmCli = process.env.npm_execpath;
+    if (!validFile(npmCli)) {
+      throw new Error("Hãy chạy npm start để tự cài phụ thuộc.");
+    }
+    console.log("Đang cài phụ thuộc từ các tệp khóa npm…");
+    const setup = spawnSync(process.execPath, [npmCli, "run", "setup"], {
+      cwd: root,
+      stdio: "inherit",
+    });
+    if (setup.error) throw setup.error;
+    if (setup.status !== 0) {
+      throw new Error("Không cài được phụ thuộc. Kiểm tra lỗi npm ở trên rồi chạy lại.");
+    }
   }
   const file = await credentials();
   await checkPort(4174);
