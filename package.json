@@ -8,8 +8,8 @@
     "web": "npm --prefix web-admin/SmartLib run dev -- --host 127.0.0.1 --strictPort",
     "web:build": "npm --prefix web-admin/SmartLib run build",
     "web:preview": "npm --prefix web-admin/SmartLib run preview",
-    "android:build": ".\\gradlew.bat :app:assembleDebug",
-    "android:check": ".\\gradlew.bat :app:testDebugUnitTest :app:lintDebug",
+    "android:build": "node scripts/gradle.js :app:assembleDebug",
+    "android:check": "node scripts/gradle.js :app:testDebugUnitTest :app:lintDebug",
     "build": "npm run web:build && npm run android:build",
     "test:backend": "npm --prefix firebase/functions test",
     "test:rules": "npx -y firebase-tools@latest emulators:exec --only firestore --project demo-smartlib-security --config firebase/firebase.json \"npm --prefix web-admin/SmartLib run test:rules\""

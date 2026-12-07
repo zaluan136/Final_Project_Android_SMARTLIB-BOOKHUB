@@ -96,6 +96,8 @@ npm.cmd run test:rules     # Rules trên Firestore Emulator, project giả lập
 
 Có thể chạy riêng `npm.cmd run web:build` hoặc `npm.cmd run android:build`. Lần đầu chạy kiểm thử Rules cần Firebase CLI, Java và tải Firestore Emulator. Kiểm thử thiết bị cần thiết bị/emulator đang chạy:
 
+Trên macOS, dùng `npm run build`, `npm run android:check`, `npm run test:backend` và `npm run test:rules` cho các lệnh tương ứng.
+
 ```powershell
 .\gradlew.bat :app:connectedDebugAndroidTest
 ```
